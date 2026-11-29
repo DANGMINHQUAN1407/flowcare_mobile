@@ -1,0 +1,75 @@
+name: deploy-demo
+
+# Build the Android APK against the live deployment and publish it at <app url>/downloads/flowcare.apk.
+# Put this file at .github/workflows/deploy-demo.yml in the Mobile repo.
+# Setup: repo variables AWS_ROLE_ARN = terraform output ci_role_arns.mobile, FE_BUCKET = terraform output fe_bucket
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency: deploy-demo
+
+env:
+  AWS_REGION: ap-southeast-1
+  # Folder that holds pubspec.yaml. Use "." when the repo root is the Flutter project.
+  APP_DIR: .
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      # Flutter 3.50 needs Android Gradle Plugin 9.1.1 or newer; the repo still pins 9.1.0.
+      - name: Raise the Android Gradle Plugin to 9.1.1
+        run: sed -i 's/id("com.android.application") version "9.1.0"/id("com.android.application") version "9.1.1"/' android/settings.gradle.kts
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The APK embeds the CloudFront address, which only exists while the demo is on.
+      - name: Find the app address
+        id: app
+        run: |
+          domain=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?Origins.Items[?Id=='s3']].DomainName | [0]" --output text)
+          if [ -z "$domain" ] || [ "$domain" = "None" ]; then
+            echo "::error::Demo is off, so there is no address to build the APK for. Run demo-up first."
+            exit 1
+          fi
+          echo "url=https://$domain" >> "$GITHUB_OUTPUT"
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release --dart-define=API_BASE_URL=${{ steps.app.outputs.url }}/api/v1
+
+      - name: Publish the APK
+        run: |
+          aws s3 cp build/app/outputs/flutter-apk/app-release.apk "s3://${{ vars.FE_BUCKET }}/downloads/flowcare.apk" \
+            --content-type application/vnd.android.package-archive \
+            --content-disposition 'attachment; filename="flowcare.apk"'
+          dist=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?Origins.Items[?Id=='s3']].Id | [0]" --output text)
+          aws cloudfront create-invalidation --distribution-id "$dist" --paths "/downloads/*" > /dev/null
+          echo "Download: ${{ steps.app.outputs.url }}/downloads/flowcare.apk" >> "$GITHUB_STEP_SUMMARY"
