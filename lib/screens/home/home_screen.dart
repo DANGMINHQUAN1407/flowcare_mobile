@@ -358,10 +358,20 @@ class HomeScreen extends StatelessWidget {
 
     // Case 1: Có active encounter thật trên hệ thống
     if (homeProvider.hasActiveEncounter) {
-      return _buildActiveEncounterCard(
-        context,
-        homeProvider,
-        homeProvider.encounterSummary!,
+      final patient = homeProvider.patient;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (patient != null && patient.hasPregnancyInfo) ...[
+            _buildPregnancyDashboardCard(context, patient),
+            const SizedBox(height: 16),
+          ],
+          _buildActiveEncounterCard(
+            context,
+            homeProvider,
+            homeProvider.encounterSummary!,
+          ),
+        ],
       );
     }
 

@@ -838,10 +838,9 @@ class _RouteScreenState extends State<RouteScreen> {
                     const SizedBox(height: 12),
                     JourneyStepTimingCard(
                       timing: step.timing!,
-                      historical:
-                          finalized ||
-                          state == JourneyStepState.completed ||
-                          state == JourneyStepState.skipped,
+                      showPlanned:
+                          state != JourneyStepState.completed &&
+                          state != JourneyStepState.skipped,
                     ),
                   ],
                   if (step.queueNumber != null && !finalized) ...[
