@@ -294,14 +294,10 @@ void main() {
       expect(find.text('6 phút'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('4. Chụp X-Quang'), 150);
       expect(find.text('4. Chụp X-Quang'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Khoảng 3 phút').first, 100);
-      expect(find.text('Di chuyển theo kế hoạch'), findsWidgets);
-      expect(find.text('Khoảng 3 phút'), findsWidgets);
-      await tester.scrollUntilVisible(
-        find.text('Chờ kết quả theo kế hoạch').first,
-        100,
-      );
-      expect(find.text('15 phút'), findsWidgets);
+      expect(find.text('Di chuyển theo kế hoạch'), findsNothing);
+      expect(find.text('Chờ trước dịch vụ theo kế hoạch'), findsNothing);
+      expect(find.text('Thực hiện theo kế hoạch'), findsNothing);
+      expect(find.text('Chờ kết quả theo kế hoạch'), findsNothing);
       await tester.scrollUntilVisible(find.text('5. Xét nghiệm máu'), 150);
       expect(find.text('5. Xét nghiệm máu'), findsOneWidget);
       expect(tester.takeException(), isNull);

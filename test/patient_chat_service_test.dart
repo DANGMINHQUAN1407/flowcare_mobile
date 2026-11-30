@@ -47,4 +47,98 @@ void main() {
     expect(reply.sources.single['doc'], 'Hướng dẫn');
     client.close();
   });
+
+  test('uses 30-second timeout by default for assistant calls', () {
+    final service = PatientChatService();
+    expect(service.timeout, const Duration(seconds: 30));
+  });
+
+  test('maps 503 ASSISTANT_NOT_CONFIGURED to friendly message without 503', () async {
+    ApiClient.setAuthToken('patient-token');
+    final client = ApiClient(
+      baseUrl: 'http://localhost/api/v1',
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'success': false,
+            'message': 'Trợ lý đang bận, vui lòng thử lại sau.',
+            'errors': ['ASSISTANT_NOT_CONFIGURED'],
+          }),
+          503,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    addTearDown(client.close);
+
+    await expectLater(
+      PatientChatService(client: client).ask('lượt khám của tôi là gì', 's1'),
+      throwsA(
+        predicate<Object>(
+          (e) =>
+              patientChatErrorMessage(e) ==
+                  'Trợ lý hiện chưa được kích hoạt trên máy chủ. Vui lòng thử lại sau hoặc liên hệ quầy tiếp đón.' &&
+              !patientChatErrorMessage(e).contains('503'),
+        ),
+      ),
+    );
+  });
+
+  test('maps 503 ASSISTANT_UNAVAILABLE and 429 ASSISTANT_RATE_LIMITED', () async {
+    ApiClient.setAuthToken('patient-token');
+    final unavailableClient = ApiClient(
+      baseUrl: 'http://localhost/api/v1',
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'success': false,
+            'message': 'Trợ lý đang bận, vui lòng thử lại sau.',
+            'errors': ['ASSISTANT_UNAVAILABLE'],
+          }),
+          503,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    addTearDown(unavailableClient.close);
+
+    await expectLater(
+      PatientChatService(client: unavailableClient).ask('hi', 's1'),
+      throwsA(
+        predicate<Object>(
+          (e) =>
+              patientChatErrorMessage(e) ==
+              'Trợ lý tạm thời không phản hồi. Vui lòng thử lại sau ít phút.',
+        ),
+      ),
+    );
+
+    final rateLimitedClient = ApiClient(
+      baseUrl: 'http://localhost/api/v1',
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'success': false,
+            'message':
+                'Bạn đã hỏi quá nhiều trong thời gian ngắn, vui lòng thử lại sau ít phút.',
+            'errors': ['ASSISTANT_RATE_LIMITED'],
+          }),
+          429,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    addTearDown(rateLimitedClient.close);
+
+    await expectLater(
+      PatientChatService(client: rateLimitedClient).ask('hi', 's1'),
+      throwsA(
+        predicate<Object>(
+          (e) =>
+              patientChatErrorMessage(e) ==
+              'Bạn đã hỏi quá nhiều trong thời gian ngắn, vui lòng thử lại sau ít phút.',
+        ),
+      ),
+    );
+  });
 }

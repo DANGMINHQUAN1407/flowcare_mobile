@@ -67,18 +67,18 @@ class JourneyTravelHighlight extends StatelessWidget {
 
 class JourneyStepTimingCard extends StatelessWidget {
   final JourneyStepTiming timing;
-  final bool historical;
+  final bool showPlanned;
   const JourneyStepTimingCard({
     super.key,
     required this.timing,
-    this.historical = false,
+    this.showPlanned = true,
   });
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (historical) ...[
+      if (showPlanned) ...[
         JourneyTravelHighlight(minutes: timing.travelMinutes, historical: true),
         const SizedBox(height: 10),
         _row(
@@ -86,17 +86,17 @@ class JourneyStepTimingCard extends StatelessWidget {
           'Chờ trước dịch vụ theo kế hoạch',
           timing.waitBeforeServiceMinutes,
         ),
+        _row(
+          Icons.medical_services_outlined,
+          'Thực hiện theo kế hoạch',
+          timing.serviceMinutes,
+        ),
+        _row(
+          Icons.science_outlined,
+          'Chờ kết quả theo kế hoạch',
+          timing.resultWaitMinutes,
+        ),
       ],
-      _row(
-        Icons.medical_services_outlined,
-        historical ? 'Thực hiện theo kế hoạch' : 'Thực hiện dự kiến',
-        timing.serviceMinutes,
-      ),
-      _row(
-        Icons.science_outlined,
-        historical ? 'Chờ kết quả theo kế hoạch' : 'Chờ kết quả dự kiến',
-        timing.resultWaitMinutes,
-      ),
       if (timing.elapsedBeforeStartMinutes != null ||
           timing.actualServiceMinutes != null ||
           timing.actualResultWaitMinutes != null)
