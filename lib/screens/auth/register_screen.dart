@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +16,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(), _phone = TextEditingController();
+  final _nationalId = TextEditingController();
   final _password = TextEditingController(),
       _confirmation = TextEditingController();
   DateTime? _dob;
@@ -24,6 +26,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _nationalId.dispose();
     _password.dispose();
     _confirmation.dispose();
     super.dispose();
@@ -37,6 +40,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       PatientRegistration(
         fullName: _name.text,
         phone: _phone.text,
+        nationalId: _nationalId.text,
         password: _password.text,
         dob: _dob,
       ),
@@ -128,6 +132,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           validator: PatientRegistration.phoneError,
                         ),
                         const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('register-national-id'),
+                          controller: _nationalId,
+                          enabled: !auth.isBusy,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(12),
+                          ],
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Số căn cước công dân (CCCD)',
+                          ),
+                          validator: PatientRegistration.nationalIdError,
+                        ),
+                        const SizedBox(height: 16),
                         OutlinedButton.icon(
                           onPressed: auth.isBusy ? null : _pickDob,
                           icon: const Icon(
@@ -136,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           label: Text(
                             _dob == null
-                                ? 'Ngày sinh (không bắt buộc)'
+                                ? 'Ngày sinh'
                                 : 'Ngày sinh: ${DateFormat('dd/MM/yyyy').format(_dob!)}',
                           ),
                         ),

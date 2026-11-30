@@ -21,6 +21,7 @@ const registration = PatientRegistration(
   fullName: ' Khách mới ',
   phone: ' $phone ',
   password: ' password123 ',
+  nationalId: '001200001234',
 );
 http.Response response(Object data, {int status = 201}) => http.Response(
   jsonEncode({'success': true, 'data': data}),
@@ -68,6 +69,7 @@ void main() {
         expect(jsonDecode(request.body), {
           'userName': phone,
           'phone': phone,
+          'nationalId': '001200001234',
           'fullName': 'Khách mới',
           'password': ' password123 ',
         });
@@ -111,6 +113,7 @@ void main() {
           fullName: 'Test',
           phone: phone,
           password: 'password123',
+          nationalId: '001200001234',
           dob: DateTime(2003, 2, 17),
         ).toJson()['dob'],
         '2003-02-17',
@@ -125,16 +128,25 @@ void main() {
           fullName: 'A',
           phone: phone,
           password: 'password123',
+          nationalId: '001200001234',
         ),
         const PatientRegistration(
           fullName: 'Test',
           phone: 'abc',
           password: 'password123',
+          nationalId: '001200001234',
+        ),
+        const PatientRegistration(
+          fullName: 'Test',
+          phone: phone,
+          password: 'password123',
+          nationalId: '123',
         ),
         const PatientRegistration(
           fullName: 'Test',
           phone: phone,
           password: 'short',
+          nationalId: '001200001234',
         ),
       ]) {
         await expectLater(
@@ -220,6 +232,7 @@ void main() {
     for (final entry in {
       'register-name': 'Khách mới',
       'register-phone': phone,
+      'register-national-id': '001200001234',
       'register-password': 'password123',
       'register-confirmation': confirmation,
     }.entries) {
@@ -240,6 +253,7 @@ void main() {
       expect(find.byType(ChoiceChip), findsNothing);
       await fill(tester);
       expect(fake.writes, 1);
+      expect(fake.submitted?.nationalId, '001200001234');
       expect(find.byType(RegisterScreen), findsNothing);
       expect(find.textContaining('Tạo tài khoản thành công'), findsOneWidget);
       expect(find.textContaining('mật khẩu tạm'), findsOneWidget);
