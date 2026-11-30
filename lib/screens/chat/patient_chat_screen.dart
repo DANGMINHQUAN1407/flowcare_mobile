@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/network/api_exceptions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/patient_chat_service.dart';
 
@@ -72,10 +71,7 @@ class _PatientChatScreenState extends State<PatientChatScreen> {
       if (!mounted) return;
       setState(() {
         _messages.removeLast();
-        _error = patientErrorMessage(
-          error,
-          fallback: 'Không thể kết nối trợ lý. Vui lòng thử lại.',
-        );
+        _error = patientChatErrorMessage(error);
         _input.text = message;
       });
     } finally {
