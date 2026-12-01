@@ -364,4 +364,100 @@ void main() {
       expect(find.text('Xác nhận lịch tái khám thành công!'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Leaving Booking tab after completing booking and returning starts fresh at Step 1 with cleared notes and category',
+    (tester) async {
+      final booked = <Map<String, dynamic>>[];
+      final provider = booking(
+        orders: const [],
+        encounterStatus: 'Completed',
+        booked: booked,
+      );
+      await provider.initBooking();
+
+      var visible = true;
+      late StateSetter updateVisibility;
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<BookingProvider>.value(
+          value: provider,
+          child: MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                updateVisibility = setState;
+                return BookingScreen(isVisible: visible);
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Step 1: pick gynecology and advance to Step 2
+      await tester.tap(find.text('Khám phụ khoa'));
+      await tester.pumpAndSettle();
+      expect(provider.selectedCategory, 'gynecology');
+
+      final step1Next = find.text('Tiếp tục: Chọn thời gian khám');
+      await tester.ensureVisible(step1Next);
+      await tester.tap(step1Next);
+      await tester.pumpAndSettle();
+
+      // Step 2: pick slot and advance to Step 3
+      final slotChip = find.text('09:00 - 10:00');
+      await tester.ensureVisible(slotChip);
+      await tester.tap(slotChip);
+      await tester.pumpAndSettle();
+
+      final step2Next = find.text('Tiếp tục: Xem xác nhận');
+      await tester.ensureVisible(step2Next);
+      await tester.tap(step2Next);
+      await tester.pumpAndSettle();
+
+      // Step 3: enter clinical notes and submit
+      expect(find.text('Tóm tắt thông tin đặt hẹn'), findsOneWidget);
+      final notesField = find.byType(TextFormField).first;
+      await tester.ensureVisible(notesField);
+      await tester.enterText(notesField, 'Thử nghiệm');
+      await tester.pumpAndSettle();
+
+      expect(await provider.submitBooking(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Về trang chủ'), findsOneWidget);
+
+      // Leave Booking tab (resets completed booking) and return to Booking tab
+      provider.resetBooking();
+      updateVisibility(() => visible = false);
+      await tester.pumpAndSettle();
+
+      await provider.initBooking();
+      updateVisibility(() => visible = true);
+      await tester.pumpAndSettle();
+
+      // Must be back on Step 1 with default category and cleared notes
+      expect(find.text('Chọn nhóm dịch vụ khám'), findsOneWidget);
+      expect(find.text('Tóm tắt thông tin đặt hẹn'), findsNothing);
+      expect(provider.selectedCategory, 'prenatal');
+      expect(provider.clinicalNotes, isNull);
+
+      // Navigate back to Step 3 to verify TextEditingController was also cleared
+      final step1NextAgain = find.text('Tiếp tục: Chọn thời gian khám');
+      await tester.ensureVisible(step1NextAgain);
+      await tester.tap(step1NextAgain);
+      await tester.pumpAndSettle();
+
+      final slotChipAgain = find.text('09:00 - 10:00');
+      await tester.ensureVisible(slotChipAgain);
+      await tester.tap(slotChipAgain);
+      await tester.pumpAndSettle();
+
+      final step2NextAgain = find.text('Tiếp tục: Xem xác nhận');
+      await tester.ensureVisible(step2NextAgain);
+      await tester.tap(step2NextAgain);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thử nghiệm'), findsNothing);
+    },
+  );
 }

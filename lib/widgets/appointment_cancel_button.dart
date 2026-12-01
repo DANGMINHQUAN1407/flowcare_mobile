@@ -9,7 +9,12 @@ import '../core/utils/hospital_time.dart';
 
 class AppointmentCancelButton extends StatelessWidget {
   final AppointmentModel appointment;
-  const AppointmentCancelButton({super.key, required this.appointment});
+  final bool fullWidth;
+  const AppointmentCancelButton({
+    super.key,
+    required this.appointment,
+    this.fullWidth = false,
+  });
 
   Future<void> _confirm(BuildContext context) async {
     final history = context.read<HistoryProvider>();
@@ -52,6 +57,24 @@ class AppointmentCancelButton extends StatelessWidget {
     final busy = context.select<HistoryProvider, bool>(
       (provider) => provider.cancellingAppointmentId != null,
     );
+    if (fullWidth) {
+      return SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: busy ? null : () => _confirm(context),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            side: BorderSide(color: Theme.of(context).colorScheme.error),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          icon: const Icon(Icons.event_busy_outlined, size: 18),
+          label: Text(busy ? 'Đang xử lý…' : 'Hủy lịch hẹn'),
+        ),
+      );
+    }
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(

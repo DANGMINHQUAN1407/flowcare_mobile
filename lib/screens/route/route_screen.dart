@@ -841,6 +841,10 @@ class _RouteScreenState extends State<RouteScreen> {
                       showPlanned:
                           state != JourneyStepState.completed &&
                           state != JourneyStepState.skipped,
+                      showTravel:
+                          !step.isInProgress && !step.isWaitingForResult,
+                      showWaitBeforeService:
+                          !step.isInProgress && !step.isWaitingForResult,
                     ),
                   ],
                   if (step.queueNumber != null && !finalized) ...[
