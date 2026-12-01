@@ -16,8 +16,9 @@ import '../../widgets/loading_state_widget.dart';
 
 class BookingScreen extends StatefulWidget {
   final void Function(int tabIndex)? onNavigateToTab;
+  final bool isVisible;
 
-  const BookingScreen({super.key, this.onNavigateToTab});
+  const BookingScreen({super.key, this.onNavigateToTab, this.isVisible = true});
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -31,6 +32,18 @@ class _BookingScreenState extends State<BookingScreen> {
   final TextEditingController _notesCtrl = TextEditingController();
   int _currentStep = 0; // 0: Dịch vụ & Người khám | 1: Ngày & Giờ khám | 2: Xác nhận & Đặt lịch
   String? _shownFollowUpOrderId;
+
+  @override
+  void didUpdateWidget(covariant BookingScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible) {
+      _currentStep = 0;
+      final clinicalNotes = context.read<BookingProvider>().clinicalNotes;
+      if (clinicalNotes == null || clinicalNotes.trim().isEmpty) {
+        _notesCtrl.clear();
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -2274,6 +2287,10 @@ class _BookingScreenState extends State<BookingScreen> {
             height: 48,
             child: ElevatedButton(
               onPressed: () {
+                setState(() {
+                  _currentStep = 0;
+                  _notesCtrl.clear();
+                });
                 bookingProvider.resetBooking();
                 widget.onNavigateToTab?.call(0); // Return Home
               },
@@ -2296,6 +2313,10 @@ class _BookingScreenState extends State<BookingScreen> {
             height: 48,
             child: OutlinedButton(
               onPressed: () {
+                setState(() {
+                  _currentStep = 0;
+                  _notesCtrl.clear();
+                });
                 bookingProvider.resetBooking();
                 context.read<HistoryProvider>().setTab(1);
                 widget.onNavigateToTab?.call(3);

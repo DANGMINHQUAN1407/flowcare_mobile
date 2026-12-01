@@ -820,6 +820,7 @@ class BookingProvider extends ChangeNotifier {
   void resetBooking() {
     _bookingSuccessResult = null;
     _lastSubmittedWasFollowUp = false;
+    _selectedCategory = 'prenatal';
     _selectedDate = defaultBookingDate;
     _selectedSlot = null;
     _hasExistingAppointment = false;

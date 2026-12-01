@@ -59,16 +59,24 @@ class _MainShellScreenState extends State<MainShellScreen>
 
   void _onTabSelected(int index) {
     if (_currentIndex != index) {
+      final previousIndex = _currentIndex;
       setState(() {
         _currentIndex = index;
       });
       final homeProvider = Provider.of<HomeProvider>(context, listen: false);
+      final bookingProvider = Provider.of<BookingProvider>(
+        context,
+        listen: false,
+      );
+
+      if (previousIndex == 1 && bookingProvider.bookingSuccessResult != null) {
+        bookingProvider.resetBooking();
+      }
 
       if (index == 1) {
-        final bookingProvider = Provider.of<BookingProvider>(
-          context,
-          listen: false,
-        );
+        if (bookingProvider.bookingSuccessResult != null) {
+          bookingProvider.resetBooking();
+        }
         bookingProvider.initBooking(homeProvider.currentPhone);
       } else if (index == 3) {
         final historyProvider = Provider.of<HistoryProvider>(
@@ -94,7 +102,10 @@ class _MainShellScreenState extends State<MainShellScreen>
   Widget build(BuildContext context) {
     final List<Widget> screens = [
       HomeScreen(onNavigateToTab: _onTabSelected),
-      BookingScreen(onNavigateToTab: _onTabSelected),
+      BookingScreen(
+        onNavigateToTab: _onTabSelected,
+        isVisible: _currentIndex == 1,
+      ),
       RouteScreen(isVisible: _currentIndex == 2),
       HistoryScreen(isVisible: _currentIndex == 3),
       const ProfileScreen(),
