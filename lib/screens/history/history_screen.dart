@@ -616,8 +616,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
               _buildStatusBadge(appointment.status),
             ],
           ),
-          AppointmentCancelButton(appointment: appointment),
-          const SizedBox(height: 12),
           Text(
             appointment.serviceTypeName,
             style: const TextStyle(
@@ -775,29 +773,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
 
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () =>
-                  _showCheckInQrModal(context, appointment, patient),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 9,
-                  horizontal: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-              label: const Text(
-                'Mã Tiếp Đón & QR Check-in',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
+          AppointmentCancelButton(appointment: appointment, fullWidth: true),
         ],
       ),
     );
