@@ -993,21 +993,6 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _buildActionCard(
-                title: 'Hồ sơ thai kỳ',
-                subtitle: 'Thông tin thai sản',
-                icon: Icons.pregnant_woman_rounded,
-                iconColor: AppColors.maternityPink,
-                iconBgColor: AppColors.maternityPinkLight,
-                onTap: () => onNavigateToTab?.call(4),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionCard(
                 title: 'Lộ trình khám',
                 subtitle: 'Theo dõi phòng & STT',
                 icon: Icons.alt_route_rounded,
@@ -1016,18 +1001,16 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => onNavigateToTab?.call(2),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionCard(
-                title: 'Sổ sức khỏe EMR',
-                subtitle: 'Hồ sơ sản phụ khoa',
-                icon: Icons.badge_outlined,
-                iconColor: AppColors.warning,
-                iconBgColor: AppColors.warningLight,
-                onTap: () => onNavigateToTab?.call(4),
-              ),
-            ),
           ],
+        ),
+        const SizedBox(height: 12),
+        _buildActionCard(
+          title: 'Sổ sức khỏe EMR',
+          subtitle: 'Hồ sơ khám',
+          icon: Icons.badge_outlined,
+          iconColor: AppColors.warning,
+          iconBgColor: AppColors.warningLight,
+          onTap: () => onNavigateToTab?.call(4),
         ),
         const SizedBox(height: 12),
         Row(
