@@ -68,10 +68,14 @@ class JourneyTravelHighlight extends StatelessWidget {
 class JourneyStepTimingCard extends StatelessWidget {
   final JourneyStepTiming timing;
   final bool showPlanned;
+  final bool showTravel;
+  final bool showWaitBeforeService;
   const JourneyStepTimingCard({
     super.key,
     required this.timing,
     this.showPlanned = true,
+    this.showTravel = true,
+    this.showWaitBeforeService = true,
   });
 
   @override
@@ -79,13 +83,16 @@ class JourneyStepTimingCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       if (showPlanned) ...[
-        JourneyTravelHighlight(minutes: timing.travelMinutes, historical: true),
-        const SizedBox(height: 10),
-        _row(
-          Icons.hourglass_empty_rounded,
-          'Chờ trước dịch vụ theo kế hoạch',
-          timing.waitBeforeServiceMinutes,
-        ),
+        if (showTravel) ...[
+          JourneyTravelHighlight(minutes: timing.travelMinutes, historical: true),
+          const SizedBox(height: 10),
+        ],
+        if (showWaitBeforeService)
+          _row(
+            Icons.hourglass_empty_rounded,
+            'Chờ trước dịch vụ theo kế hoạch',
+            timing.waitBeforeServiceMinutes,
+          ),
         _row(
           Icons.medical_services_outlined,
           'Thực hiện theo kế hoạch',
