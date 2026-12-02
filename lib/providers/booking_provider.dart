@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/network/api_exceptions.dart';
@@ -72,6 +74,7 @@ class BookingProvider extends ChangeNotifier {
   String? _recommendedFollowUpTime;
   bool _lastSubmittedWasFollowUp = false;
   List<FollowUpOrderModel> _pendingFollowUpOrders = [];
+  final Map<String, String> _encounterConsultationServiceNames = {};
 
   // Patient administrative input state
   String _fullName = '';
@@ -354,7 +357,12 @@ class BookingProvider extends ChangeNotifier {
       if (!_isCurrent) return false;
     }
     await _loadFollowUpOrders(patientId);
-    return setupFollowUpFromOrder(orderId);
+    if (!setupFollowUpFromOrder(orderId)) return false;
+    final order = activeFollowUpOrder;
+    if (order != null) {
+      await _resolveFollowUpService(order);
+    }
+    return true;
   }
 
   void clearSelectedPatient() {
@@ -366,6 +374,7 @@ class BookingProvider extends ChangeNotifier {
     _address = null;
     _followUpVersion++;
     _pendingFollowUpOrders = [];
+    _encounterConsultationServiceNames.clear();
     _clearFollowUpSelection();
     _notify();
   }
@@ -408,6 +417,93 @@ class BookingProvider extends ChangeNotifier {
     _notify();
   }
 
+  ServiceTypeModel? _findServiceById(String? id) {
+    final trimmed = id?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return _services.where((s) => s.id == trimmed).firstOrNull ??
+        _serviceCatalog.where((s) => s.id == trimmed).firstOrNull;
+  }
+
+  ServiceTypeModel? _findServiceByName(String? name) {
+    final normalized = name?.trim().toLowerCase();
+    if (normalized == null || normalized.isEmpty) return null;
+    return _services
+            .where((s) => s.name.trim().toLowerCase() == normalized)
+            .firstOrNull ??
+        _serviceCatalog
+            .where((s) => s.name.trim().toLowerCase() == normalized)
+            .firstOrNull;
+  }
+
+  bool _applyFollowUpServiceSelection(
+    FollowUpOrderModel order, {
+    String? visitServiceName,
+  }) {
+    final prevId = _selectedService?.id;
+    final prevCategory = _selectedCategory;
+    final matched =
+        _findServiceById(order.serviceId) ??
+        _findServiceByName(order.serviceName) ??
+        _findServiceByName(
+          visitServiceName ?? _encounterConsultationServiceNames[order.encounterId],
+        );
+    if (matched != null) {
+      if (matched.isGynecology) {
+        _selectedCategory = 'gynecology';
+      } else if (matched.isPrenatal) {
+        _selectedCategory = 'prenatal';
+      }
+      _selectedService = matched;
+    } else if (order.examType != null) {
+      final lower = order.examType!.trim().toLowerCase();
+      if (lower == 'gynecology') {
+        _selectedCategory = 'gynecology';
+      } else if (lower == 'prenatal') {
+        _selectedCategory = 'prenatal';
+      }
+      final matching = filteredServices;
+      if (!matching.any((s) => s.id == _selectedService?.id)) {
+        _selectedService = matching.firstOrNull;
+      }
+    } else {
+      final matching = filteredServices;
+      if (!matching.any((s) => s.id == _selectedService?.id)) {
+        _selectedService = matching.firstOrNull;
+      }
+    }
+    return prevId != _selectedService?.id || prevCategory != _selectedCategory;
+  }
+
+  Future<void> _resolveFollowUpService(FollowUpOrderModel order) async {
+    if (order.serviceId != null ||
+        order.serviceName != null ||
+        _encounterConsultationServiceNames.containsKey(order.encounterId)) {
+      _applyFollowUpServiceSelection(order);
+      return;
+    }
+    try {
+      final summary = await _encounterService.getVisitSummary(order.encounterId);
+      if (!_isCurrent || _followUpOrderId != order.id) return;
+      final serviceName = summary.consultationServiceName;
+      if (serviceName != null) {
+        _encounterConsultationServiceNames[order.encounterId] = serviceName;
+        final changed = _applyFollowUpServiceSelection(
+          order,
+          visitServiceName: serviceName,
+        );
+        if (changed) {
+          if (isFollowUpScheduledTimeInPast) {
+            await _fetchSlots();
+          } else {
+            _notify();
+          }
+        }
+      }
+    } catch (_) {
+      // Do not block follow-up booking if visit-summary lookup fails.
+    }
+  }
+
   bool setupFollowUpFromOrder(String orderId) {
     if (!_isCurrent || _sessionService.isDemo) return false;
     final order = _pendingFollowUpOrders
@@ -434,9 +530,11 @@ class BookingProvider extends ChangeNotifier {
     _bookingSuccessResult = null;
     _lastSubmittedWasFollowUp = false;
 
-    final matching = filteredServices;
-    if (!matching.any((s) => s.id == _selectedService?.id)) {
-      _selectedService = matching.firstOrNull;
+    _applyFollowUpServiceSelection(order);
+    if (order.serviceId == null &&
+        order.serviceName == null &&
+        !_encounterConsultationServiceNames.containsKey(order.encounterId)) {
+      unawaited(_resolveFollowUpService(order));
     }
     if (isFollowUpScheduledTimeInPast) {
       _fetchSlots();
@@ -791,6 +889,10 @@ class BookingProvider extends ChangeNotifier {
                 .where((item) => item.id == orderId)
                 .firstOrNull
           : null;
+      if (order != null) {
+        await _resolveFollowUpService(order);
+        if (!_isCurrent) return false;
+      }
       final scheduledTime = orderId != null
           ? (_selectedSlot?.startTime ?? followUpScheduledTime!)
           : _selectedSlot!.startTime;
@@ -861,6 +963,7 @@ class BookingProvider extends ChangeNotifier {
     _followUpVersion++;
     _patient = null;
     _pendingFollowUpOrders = [];
+    _encounterConsultationServiceNames.clear();
     _fullName = '';
     _phone = '';
     _dob = null;

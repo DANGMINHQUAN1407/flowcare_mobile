@@ -651,4 +651,141 @@ void main() {
       ]);
     },
   );
+
+  test(
+    'follow-up selects original Gynecology service from order metadata or visit-summary instead of default Prenatal service',
+    () async {
+      final start = BookingProvider.defaultBookingDate.add(
+        const Duration(hours: 9),
+      );
+      final booked = <Map<String, dynamic>>[];
+
+      Future<BookingProvider> makeProvider({
+        required List<Map<String, Object>> orders,
+        required Map<String, Object?> visitSummary,
+      }) async {
+        final client = ApiClient(
+          baseUrl: 'http://test/api/v1',
+          client: MockClient((request) async {
+            final Object data;
+            switch (request.url.path) {
+              case '/api/v1/patients/me':
+                data = {
+                  'id': patientId,
+                  'fullName': 'Nguyễn Trần Duy',
+                  'phone': '0908167222',
+                };
+              case '/api/v1/follow-up-orders/patient/$patientId':
+                data = orders;
+              case '/api/v1/patients/me/encounters':
+                data = [
+                  {'encounterId': encounterId, 'encounterStatus': 'Finalized'},
+                ];
+              case '/api/v1/patients/me/encounters/$encounterId/visit-summary':
+                data = visitSummary;
+              case '/api/v1/services':
+                data = [
+                  {
+                    'id': 'prenatal-first',
+                    'code': 'PRENATAL_FIRST',
+                    'name': 'Khám thai định kỳ',
+                    'serviceType': 'Consultation',
+                    'examType': 'Prenatal',
+                    'defaultDepartmentId': 'dept-ob',
+                    'isActive': true,
+                  },
+                  {
+                    'id': 'gyn-checkup',
+                    'code': 'GYN_CHECKUP',
+                    'name': 'Khám phụ khoa',
+                    'serviceType': 'Consultation',
+                    'examType': 'Gynecology',
+                    'defaultDepartmentId': 'dept-ob',
+                    'isActive': true,
+                  },
+                ];
+              case '/api/v1/appointments/slots':
+                data = [
+                  {
+                    'timeRange': '09:00 - 10:00',
+                    'startTime': start.toIso8601String(),
+                    'endTime': start
+                        .add(const Duration(hours: 1))
+                        .toIso8601String(),
+                    'isAvailable': true,
+                  },
+                ];
+              case '/api/v1/appointments':
+                booked.add(jsonDecode(request.body) as Map<String, dynamic>);
+                data = {
+                  'id': 'followup-appt',
+                  'status': 'Confirmed',
+                  'scheduledTime': start.toIso8601String(),
+                };
+              default:
+                throw StateError('Unexpected request: ${request.url.path}');
+            }
+            return http.Response(
+              jsonEncode({'success': true, 'data': data}),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        );
+        final provider = BookingProvider(
+          appointmentService: AppointmentService(apiClient: client),
+          patientService: PatientService(apiClient: client),
+          serviceTypeService: ServiceTypeService(apiClient: client),
+          followUpService: FollowUpService(apiClient: client),
+          encounterService: EncounterService(apiClient: client),
+        );
+        addTearDown(provider.dispose);
+        await provider.initBooking();
+        return provider;
+      }
+
+      // Case 1: follow-up order includes examType / serviceId directly
+      final directProvider = await makeProvider(
+        orders: [
+          {...order, 'examType': 'Gynecology'},
+        ],
+        visitSummary: {'encounterId': encounterId, 'plan': 'Tái khám'},
+      );
+      expect(directProvider.selectedService?.id, 'prenatal-first');
+      expect(await directProvider.openFollowUp(orderId), isTrue);
+      expect(directProvider.selectedCategory, 'gynecology');
+      expect(directProvider.selectedService?.id, 'gyn-checkup');
+      expect(await directProvider.submitBooking(), isTrue);
+      expect(booked.last['serviceId'], 'gyn-checkup');
+
+      // Case 2: follow-up order omits serviceId & examType -> fallback to visit-summary Consultation item
+      final summaryProvider = await makeProvider(
+        orders: [order],
+        visitSummary: {
+          'encounterId': encounterId,
+          'plan': 'Tái khám phụ khoa',
+          'payment': {
+            'totalDue': 10000,
+            'totalPaid': 10000,
+            'totalOutstanding': 0,
+            'items': [
+              {
+                'purpose': 'Consultation',
+                'description': 'Khám phụ khoa',
+                'amountDue': 10000,
+                'amountPaid': 10000,
+                'isSettled': true,
+              },
+            ],
+          },
+        },
+      );
+      expect(summaryProvider.selectedService?.id, 'prenatal-first');
+      expect(await summaryProvider.openFollowUp(orderId), isTrue);
+      expect(summaryProvider.selectedCategory, 'gynecology');
+      expect(summaryProvider.selectedService?.id, 'gyn-checkup');
+      expect(await summaryProvider.submitBooking(), isTrue);
+      expect(booked.last['serviceId'], 'gyn-checkup');
+    },
+  );
 }
