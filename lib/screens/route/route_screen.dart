@@ -658,7 +658,9 @@ class _RouteScreenState extends State<RouteScreen> {
         : emergency
         ? 'Lượt khám ưu tiên cấp cứu'
         : journey.plan?.isProposed == true
-        ? 'Lộ trình chờ bác sĩ duyệt'
+        ? (journey.plan?.acceptedOfferSavedMinutes != null
+              ? 'Lộ trình tối ưu chờ bác sĩ duyệt'
+              : 'Lộ trình chờ bác sĩ duyệt')
         : current?.statusLabel ?? 'Đang chờ cập nhật tiến trình';
     final instruction = finalized
         ? 'Bạn có thể xem lại các bước và phòng đã thực hiện bên dưới.'

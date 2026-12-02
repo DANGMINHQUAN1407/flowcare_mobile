@@ -5,10 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flowcare_mobile/core/network/api_client.dart';
 import 'package:flowcare_mobile/core/network/api_exceptions.dart';
 import 'package:flowcare_mobile/models/paraclinical_plan_model.dart';
+import 'package:flowcare_mobile/models/patient_journey_model.dart';
 import 'package:flowcare_mobile/models/route_optimization_model.dart';
 import 'package:flowcare_mobile/services/patient_session_service.dart';
 import 'package:flowcare_mobile/services/route_optimization_service.dart';
+import 'package:flowcare_mobile/widgets/journey_next_stop.dart';
 import 'package:flowcare_mobile/widgets/route_optimization_card.dart';
+
+import 'fixtures/journey_fixtures.dart';
 
 class FakeOptimization extends RouteOptimizationService {
   int calls = 0;
@@ -386,6 +390,92 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nhờ tối ưu lộ trình'), findsNothing);
       expect(find.text('Chấp nhận đề xuất'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'JourneyNextStop guides optimization before doctor approval and confirms after selection',
+    (tester) async {
+      final proposed = PatientJourney.build(
+        summaryFixture(status: 'InQueue', queueStatus: 'InProgress'),
+        ParaclinicalPlanModel.fromJson({
+          'id': 'plan-proposed',
+          'encounterId': 'visit-1',
+          'status': 'Proposed',
+          'source': 'MedicalOrders',
+          'nextAfterPlan': 'Quay lại bác sĩ',
+          'steps': [
+            {
+              'id': 's1',
+              'medicalOrderId': 'mo-1',
+              'serviceTypeName': 'Siêu âm',
+              'assignedRoomName': 'Phòng Siêu âm 01',
+              'stepOrder': 1,
+              'status': 'Pending',
+            },
+            {
+              'id': 's2',
+              'medicalOrderId': 'mo-2',
+              'serviceTypeName': 'Xét nghiệm máu',
+              'assignedRoomName': 'Phòng Lấy máu 01',
+              'stepOrder': 2,
+              'status': 'Pending',
+            },
+          ],
+        }),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: JourneyNextStop(journey: proposed, isStale: false),
+          ),
+        ),
+      );
+      expect(
+        find.textContaining('Bạn có thể bấm Tối ưu lộ trình bên dưới trước khi bác sĩ duyệt.'),
+        findsOneWidget,
+      );
+
+      final acceptedProposed = PatientJourney.build(
+        summaryFixture(status: 'InQueue', queueStatus: 'InProgress'),
+        ParaclinicalPlanModel.fromJson({
+          'id': 'plan-accepted-proposal',
+          'encounterId': 'visit-1',
+          'status': 'Proposed',
+          'source': 'MedicalOrders',
+          'nextAfterPlan': 'Quay lại bác sĩ',
+          'offer': {'status': 'Accepted', 'savedMinutes': 12.0},
+          'steps': [
+            {
+              'id': 's1',
+              'medicalOrderId': 'mo-1',
+              'serviceTypeName': 'Siêu âm',
+              'assignedRoomName': 'Phòng Siêu âm 01',
+              'stepOrder': 1,
+              'status': 'Pending',
+            },
+            {
+              'id': 's2',
+              'medicalOrderId': 'mo-2',
+              'serviceTypeName': 'Xét nghiệm máu',
+              'assignedRoomName': 'Phòng Lấy máu 01',
+              'stepOrder': 2,
+              'status': 'Pending',
+            },
+          ],
+        }),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: JourneyNextStop(journey: acceptedProposed, isStale: false),
+          ),
+        ),
+      );
+      expect(
+        find.textContaining('Bạn đã chọn lộ trình tối ưu và gửi cho bác sĩ duyệt.'),
+        findsOneWidget,
+      );
     },
   );
 }

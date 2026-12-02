@@ -19,11 +19,17 @@ class JourneyNextStop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (journey.plan?.isProposed == true) {
-      return const Text(
-        'Lộ trình đang chờ nhân viên y tế duyệt. Hãy chờ hướng dẫn trước khi di chuyển.',
-        style: TextStyle(fontSize: 13, height: 1.5),
-      );
+    final plan = journey.plan;
+    if (plan?.isProposed == true) {
+      final hasMultipleDoctorOrders =
+          plan!.isDoctorOrdered &&
+          plan.steps.where((s) => s.medicalOrderId != null).length >= 2;
+      final message = plan.acceptedOfferSavedMinutes != null
+          ? 'Bạn đã chọn lộ trình tối ưu và gửi cho bác sĩ duyệt. Hãy chờ hướng dẫn trước khi di chuyển.'
+          : hasMultipleDoctorOrders
+          ? 'Lộ trình đang chờ bác sĩ duyệt. Bạn có thể bấm Tối ưu lộ trình bên dưới trước khi bác sĩ duyệt. Hãy chờ hướng dẫn trước khi di chuyển.'
+          : 'Lộ trình đang chờ nhân viên y tế duyệt. Hãy chờ hướng dẫn trước khi di chuyển.';
+      return Text(message, style: const TextStyle(fontSize: 13, height: 1.5));
     }
     final step = journey.currentStep;
     if (step == null) {
