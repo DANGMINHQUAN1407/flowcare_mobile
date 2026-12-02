@@ -47,7 +47,8 @@ class ParaclinicalPlanModel {
       mode: json['mode']?.toString(),
       isLocked: json['isLocked'] == true,
       acceptedOfferSavedMinutes: switch (json['offer']) {
-        {'status': 'Accepted', 'savedMinutes': final int minutes} => minutes,
+        {'status': 'Accepted', 'savedMinutes': final num minutes} =>
+          minutes.round(),
         _ => null,
       },
       nextAfterPlan: json['nextAfterPlan']?.toString() ?? '',
