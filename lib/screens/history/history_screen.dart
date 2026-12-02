@@ -468,10 +468,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   vertical: 8,
                 ),
                 leading: Icon(
-                  visit.isFinalized
+                  visit.isConsultationDone
                       ? Icons.check_circle_outline_rounded
                       : Icons.route_outlined,
-                  color: visit.isFinalized
+                  color: visit.isConsultationDone
                       ? AppColors.success
                       : AppColors.primary,
                 ),
@@ -486,6 +486,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   hospitalTime(visit.visitTime, pattern: 'dd/MM/yyyy') +
                       (visit.isFinalized
                           ? ' · Đã hoàn tất'
+                          : visit.isConsultationDone
+                          ? ' · Đã khám xong'
                           : ' · Đang theo dõi'),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),

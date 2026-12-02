@@ -8,6 +8,7 @@ class PatientVisitModel {
   final DateTime? checkInTime;
   final String? roomName;
   final String? doctorName;
+  final String? queueStatus;
 
   const PatientVisitModel({
     required this.encounterId,
@@ -17,10 +18,13 @@ class PatientVisitModel {
     this.checkInTime,
     this.roomName,
     this.doctorName,
+    this.queueStatus,
   });
 
   bool get isFinalized =>
       const {'finalized', 'completed'}.contains(status.toLowerCase());
+  bool get isConsultationDone =>
+      isFinalized || queueStatus?.toLowerCase() == 'done';
   DateTime get visitTime => checkInTime ?? createdAt;
 
   factory PatientVisitModel.fromJson(Map<String, dynamic> json) =>
@@ -44,6 +48,7 @@ class PatientVisitModel {
         checkInTime: DateTime.tryParse(json['checkInTime']?.toString() ?? ''),
         roomName: json['roomName']?.toString(),
         doctorName: json['doctorName']?.toString(),
+        queueStatus: json['queueStatus']?.toString(),
       );
 
   factory PatientVisitModel.fromSummary(EncounterSummaryModel summary) =>
@@ -57,5 +62,6 @@ class PatientVisitModel {
         checkInTime: summary.checkInTime,
         roomName: summary.roomName,
         doctorName: summary.doctorName,
+        queueStatus: summary.queueStatus,
       );
 }

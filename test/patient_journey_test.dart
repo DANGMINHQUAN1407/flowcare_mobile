@@ -79,12 +79,42 @@ void main() {
     'Completed services send patient back to doctor before finalization',
     () {
       final journey = PatientJourney.build(
-        summaryFixture(status: 'InQueue'),
+        summaryFixture(status: 'InQueue', queueStatus: 'Waiting'),
         planFixture(),
       );
       expect(journey.currentStep?.id, 'conclusion');
       expect(journey.currentStep?.instruction, 'Quay lại bác sĩ đọc kết quả');
       expect(journey.isFinalized, isFalse);
+    },
+  );
+
+  test(
+    'Nurse completing consultation after doctor-ordered services marks journey finalized',
+    () {
+      final journey = PatientJourney.build(
+        summaryFixture(status: 'InQueue', queueStatus: 'Done'),
+        planFixture(),
+      );
+      expect(journey.isFinalized, isTrue);
+      expect(journey.currentStep, isNull);
+      expect(journey.steps.last.id, 'conclusion');
+      expect(journey.steps.last.state, JourneyStepState.completed);
+      expect(journey.steps.last.statusLabel, 'Đã hoàn tất lượt khám');
+    },
+  );
+
+  test(
+    'Nurse completing consultation without a paraclinical plan marks journey finalized',
+    () {
+      final journey = PatientJourney.build(
+        summaryFixture(status: 'InQueue', queueStatus: 'Done'),
+        null,
+      );
+      expect(journey.isFinalized, isTrue);
+      expect(journey.currentStep, isNull);
+      expect(journey.steps.last.id, 'conclusion');
+      expect(journey.steps.last.state, JourneyStepState.completed);
+      expect(journey.steps.last.statusLabel, 'Đã hoàn tất lượt khám');
     },
   );
 

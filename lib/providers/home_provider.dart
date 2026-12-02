@@ -138,13 +138,14 @@ class HomeProvider extends ChangeNotifier {
   bool get hasActiveAppointment => _appointmentCheck?.hasAppointment == true;
   AppointmentModel? get activeAppointment => _appointmentCheck?.appointment;
   bool get hasActiveEncounter =>
-      _encounterSummary != null && !_encounterSummary!.isFinalized;
+      _encounterSummary != null && journey?.isFinalized != true;
   PatientJourney? get journey => _encounterSummary == null
       ? null
       : PatientJourney.build(
           _encounterSummary!,
           _paraclinicalPlan,
           queueStatus: _journeyQueueStatus,
+          hasVerifiedPlan: !(_isJourneyStale && _lastUpdatedAt == null),
         );
 
   void _notify() {

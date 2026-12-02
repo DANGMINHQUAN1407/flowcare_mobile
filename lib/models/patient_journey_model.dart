@@ -42,12 +42,14 @@ class PatientJourney {
   final ParaclinicalPlanModel? plan;
   final List<JourneyStep> steps;
   final JourneyQueueStatus? _queueStatus;
+  final bool _completed;
 
   const PatientJourney._(
     this.summary,
     this.plan,
     this.steps,
     this._queueStatus,
+    this._completed,
   );
 
   JourneyQueueStatus? get currentQueueStatus {
@@ -69,7 +71,7 @@ class PatientJourney {
         : null;
   }
 
-  bool get isFinalized => summary.isFinalized;
+  bool get isFinalized => _completed;
   bool get shouldReturnToConsultation =>
       summary.isFollowUp &&
       !summary.isEmergency &&
@@ -124,6 +126,7 @@ class PatientJourney {
     EncounterSummaryModel summary,
     ParaclinicalPlanModel? plan, {
     JourneyQueueStatus? queueStatus,
+    bool hasVerifiedPlan = true,
   }) {
     final finalized = summary.isFinalized;
     final timing = plan == null ? null : JourneyTiming.fromPlan(plan);
@@ -345,6 +348,11 @@ class PatientJourney {
       steps.add(nursingIntake());
       steps.add(consultation());
     }
+    final completed =
+        finalized ||
+        (queue == 'done' &&
+            (servicesResolved || (hasVerifiedPlan && plan == null)) &&
+            !preExamUnresolved);
     final readyForConclusion = doctorOrdered
         ? servicesResolved
         : queue == 'done';
@@ -355,17 +363,17 @@ class PatientJourney {
             ? 'Bác sĩ đọc kết quả & kết luận'
             : 'Kết luận & hướng dẫn sau khám',
         location: consultLocation,
-        statusLabel: finalized
+        statusLabel: completed
             ? 'Đã hoàn tất lượt khám'
             : readyForConclusion
             ? 'Chờ bác sĩ kết luận'
             : 'Bước tiếp theo',
-        state: finalized
+        state: completed
             ? JourneyStepState.completed
             : readyForConclusion
             ? JourneyStepState.current
             : JourneyStepState.pending,
-        instruction: !finalized && doctorOrdered && servicesResolved
+        instruction: !completed && doctorOrdered && servicesResolved
             ? plan.nextAfterPlan
             : null,
       ),
@@ -375,6 +383,7 @@ class PatientJourney {
       plan,
       List.unmodifiable(steps),
       queueStatus,
+      completed,
     );
   }
 }
