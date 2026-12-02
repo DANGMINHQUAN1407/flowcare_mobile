@@ -966,90 +966,89 @@ class HomeScreen extends StatelessWidget {
     HomeProvider homeProvider,
   ) {
     final followUp = homeProvider.latestFollowUpOrder;
-    return Column(
-      children: [
+    final cards = <Widget>[
+      _buildActionCard(
+        title: 'Đặt lịch khám',
+        subtitle: 'Khám thai & Phụ khoa',
+        icon: Icons.calendar_month_rounded,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primaryLight,
+        onTap: () => _openNewBookingTab(context),
+      ),
+      _buildActionCard(
+        title: 'Lộ trình khám',
+        subtitle: 'Theo dõi phòng & STT',
+        icon: Icons.alt_route_rounded,
+        iconColor: AppColors.secondary,
+        iconBgColor: AppColors.secondaryLight,
+        onTap: () => onNavigateToTab?.call(2),
+      ),
+      _buildActionCard(
+        title: 'Sổ sức khỏe EMR',
+        subtitle: 'Hồ sơ khám',
+        icon: Icons.badge_outlined,
+        iconColor: AppColors.warning,
+        iconBgColor: AppColors.warningLight,
+        onTap: () => onNavigateToTab?.call(4),
+      ),
+      _buildActionCard(
+        title: 'Lịch sử khám & Đơn',
+        subtitle: 'Xem toa thuốc điện tử',
+        icon: Icons.receipt_long_rounded,
+        iconColor: AppColors.success,
+        iconBgColor: AppColors.successLight,
+        onTap: () => onNavigateToTab?.call(3),
+      ),
+      if (followUp != null)
+        _buildActionCard(
+          title: 'Tái khám theo hẹn',
+          subtitle:
+              '${followUp.targetTime != null ? '${followUp.targetTime} · ' : 'Hẹn '}${_formatDateOnly(followUp.targetDate)}',
+          icon: Icons.sync_rounded,
+          iconColor: const Color(0xFF0077C8),
+          iconBgColor: const Color(0xFFEBF5FF),
+          onTap: () async {
+            final accepted = await context
+                .read<BookingProvider>()
+                .openFollowUp(followUp.id);
+            if (!context.mounted) return;
+            if (accepted) {
+              onNavigateToTab?.call(1);
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Chưa xác nhận được phiếu tái khám còn khả dụng.',
+                  ),
+                ),
+              );
+              homeProvider.loadHomeData(isRefresh: true);
+            }
+          },
+        ),
+    ];
+
+    final rows = <Widget>[];
+    for (var i = 0; i < cards.length; i += 2) {
+      if (rows.isNotEmpty) {
+        rows.add(const SizedBox(height: 12));
+      }
+      rows.add(
         Row(
           children: [
-            Expanded(
-              child: _buildActionCard(
-                title: 'Đặt lịch khám',
-                subtitle: 'Khám thai & Phụ khoa',
-                icon: Icons.calendar_month_rounded,
-                iconColor: AppColors.primary,
-                iconBgColor: AppColors.primaryLight,
-                onTap: () => _openNewBookingTab(context),
-              ),
-            ),
+            Expanded(child: cards[i]),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildActionCard(
-                title: 'Lộ trình khám',
-                subtitle: 'Theo dõi phòng & STT',
-                icon: Icons.alt_route_rounded,
-                iconColor: AppColors.secondary,
-                iconBgColor: AppColors.secondaryLight,
-                onTap: () => onNavigateToTab?.call(2),
-              ),
+              child: i + 1 < cards.length
+                  ? cards[i + 1]
+                  : const SizedBox.shrink(),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _buildActionCard(
-          title: 'Sổ sức khỏe EMR',
-          subtitle: 'Hồ sơ khám',
-          icon: Icons.badge_outlined,
-          iconColor: AppColors.warning,
-          iconBgColor: AppColors.warningLight,
-          onTap: () => onNavigateToTab?.call(4),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            if (followUp != null) ...[
-              Expanded(
-                child: _buildActionCard(
-                  title: 'Tái khám theo hẹn',
-                  subtitle:
-                      '${followUp.targetTime != null ? '${followUp.targetTime} · ' : 'Hẹn '}${_formatDateOnly(followUp.targetDate)}',
-                  icon: Icons.sync_rounded,
-                  iconColor: const Color(0xFF0077C8),
-                  iconBgColor: const Color(0xFFEBF5FF),
-                  onTap: () async {
-                    final accepted = await context
-                        .read<BookingProvider>()
-                        .openFollowUp(followUp.id);
-                    if (!context.mounted) return;
-                    if (accepted) {
-                      onNavigateToTab?.call(1);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Chưa xác nhận được phiếu tái khám còn khả dụng.',
-                          ),
-                        ),
-                      );
-                      homeProvider.loadHomeData(isRefresh: true);
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: _buildActionCard(
-                title: 'Lịch sử khám & Đơn',
-                subtitle: 'Xem toa thuốc điện tử',
-                icon: Icons.receipt_long_rounded,
-                iconColor: AppColors.success,
-                iconBgColor: AppColors.successLight,
-                onTap: () => onNavigateToTab?.call(3),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
+      );
+    }
+
+    return Column(children: rows);
   }
 
   Widget _buildActionCard({
