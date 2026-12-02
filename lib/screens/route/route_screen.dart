@@ -421,9 +421,12 @@ class _RouteScreenState extends State<RouteScreen> {
         return const SizedBox.shrink();
       }
       if (billing.hasError) {
-        return _warning(
-          'Chưa xác minh được các khoản còn phải trả.',
-          onRetry: () => setState(() => _billing = null),
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: _warning(
+            'Chưa xác minh được các khoản còn phải trả.',
+            onRetry: () => setState(() => _billing = null),
+          ),
         );
       }
       final outstanding = billing.data!;
@@ -437,33 +440,36 @@ class _RouteScreenState extends State<RouteScreen> {
           child: Text('Kiểm tra phương án tối ưu trước khi thanh toán.'),
         );
       }
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Thanh toán cận lâm sàng',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              for (final order in payable)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    '${order.name} · ${formatMedicalPaymentAmount(outstanding[order.id]!)}',
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Thanh toán cận lâm sàng',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                for (final order in payable)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      '${order.name} · ${formatMedicalPaymentAmount(outstanding[order.id]!)}',
+                    ),
                   ),
+                const SizedBox(height: 8),
+                _paymentButton(
+                  payable.fold<double>(
+                    0,
+                    (sum, order) => sum + outstanding[order.id]!,
+                  ),
+                  () => _showPayment(home, encounterId),
                 ),
-              const SizedBox(height: 8),
-              _paymentButton(
-                payable.fold<double>(
-                  0,
-                  (sum, order) => sum + outstanding[order.id]!,
-                ),
-                () => _showPayment(home, encounterId),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );

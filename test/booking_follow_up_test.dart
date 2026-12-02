@@ -460,4 +460,195 @@ void main() {
       expect(find.text('Thử nghiệm'), findsNothing);
     },
   );
+
+  test(
+    'filters booking services by examType, isActive, and OB/GYN department like Web',
+    () async {
+      final start = BookingProvider.defaultBookingDate.add(
+        const Duration(hours: 9),
+      );
+      final client = ApiClient(
+        baseUrl: 'http://test/api/v1',
+        client: MockClient((request) async {
+          final Object data;
+          switch (request.url.path) {
+            case '/api/v1/patients/me':
+              data = {
+                'id': patientId,
+                'fullName': 'Bệnh nhân mẫu',
+                'phone': '0901234567',
+              };
+            case '/api/v1/follow-up-orders/patient/$patientId':
+              data = <Object>[];
+            case '/api/v1/patients/me/encounters':
+              data = <Object>[];
+            case '/api/v1/services':
+              data = [
+                {
+                  'id': 'p1',
+                  'code': 'PRENATAL_PERIODIC',
+                  'name': 'Khám thai định kỳ',
+                  'serviceType': 'Consultation',
+                  'examType': 'Prenatal',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'p2',
+                  'code': 'PRENATAL_FIRST',
+                  'name': 'Khám thai lần đầu',
+                  'serviceType': 'Consultation',
+                  'examType': 'Prenatal',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'p3',
+                  'code': 'PRENATAL_HIGH_RISK',
+                  'name': 'Khám thai nguy cơ cao',
+                  'serviceType': 'Consultation',
+                  'examType': 'Prenatal',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'gen1',
+                  'code': 'POSTPARTUM',
+                  'name': 'Khám hậu sản',
+                  'serviceType': 'Consultation',
+                  'examType': 'GeneralObGyn',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'gen2',
+                  'code': 'PRECONCEPTION',
+                  'name': 'Khám và tư vấn tiền thai',
+                  'serviceType': 'Consultation',
+                  'examType': 'GeneralObGyn',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'g1',
+                  'code': 'GYN_INFERTILITY',
+                  'name': 'Khám hiếm muộn - vô sinh',
+                  'serviceType': 'Consultation',
+                  'examType': 'Gynecology',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'g2',
+                  'code': 'GYN_CHECKUP',
+                  'name': 'Khám phụ khoa',
+                  'serviceType': 'Consultation',
+                  'examType': 'Gynecology',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'g3',
+                  'code': 'GYN_BREAST',
+                  'name': 'Khám tuyến vú',
+                  'serviceType': 'Consultation',
+                  'examType': 'Gynecology',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'g4',
+                  'code': 'GYN_FAMILY_PLANNING',
+                  'name': 'Khám và tư vấn kế hoạch hóa gia đình',
+                  'serviceType': 'Consultation',
+                  'examType': 'Gynecology',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'shared',
+                  'code': 'OB_CHECKUP',
+                  'name': 'Khám chuyên khoa Sản - Phụ khoa',
+                  'serviceType': 'Consultation',
+                  'examType': null,
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': true,
+                },
+                {
+                  'id': 'er',
+                  'code': 'OB_EMERGENCY',
+                  'name': 'Cấp cứu sản khoa',
+                  'serviceType': 'Consultation',
+                  'examType': 'ObstetricEmergency',
+                  'defaultDepartmentId': 'dept-er',
+                  'isActive': true,
+                },
+                {
+                  'id': 'gen_dept',
+                  'code': 'GEN_CHECKUP',
+                  'name': 'Khám tổng quát',
+                  'serviceType': 'Consultation',
+                  'examType': null,
+                  'defaultDepartmentId': 'dept-gen',
+                  'isActive': true,
+                },
+                {
+                  'id': 'inactive',
+                  'code': 'PRENATAL_OLD',
+                  'name': 'Khám thai cũ',
+                  'serviceType': 'Consultation',
+                  'examType': 'Prenatal',
+                  'defaultDepartmentId': 'dept-ob',
+                  'isActive': false,
+                },
+              ];
+            case '/api/v1/appointments/slots':
+              data = [
+                {
+                  'timeRange': '09:00 - 10:00',
+                  'startTime': start.toIso8601String(),
+                  'endTime': start
+                      .add(const Duration(hours: 1))
+                      .toIso8601String(),
+                  'isAvailable': true,
+                },
+              ];
+            default:
+              throw StateError('Unexpected request: ${request.url.path}');
+          }
+          return http.Response(
+            jsonEncode({'success': true, 'data': data}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+      final provider = BookingProvider(
+        appointmentService: AppointmentService(apiClient: client),
+        patientService: PatientService(apiClient: client),
+        serviceTypeService: ServiceTypeService(apiClient: client),
+        followUpService: FollowUpService(apiClient: client),
+        encounterService: EncounterService(apiClient: client),
+      );
+      addTearDown(provider.dispose);
+
+      await provider.initBooking();
+      expect(provider.selectedCategory, 'prenatal');
+      expect(provider.filteredServices.map((s) => s.id).toList(), [
+        'p1',
+        'p2',
+        'p3',
+        'shared',
+      ]);
+
+      provider.setSelectedCategory('gynecology');
+      expect(provider.filteredServices.map((s) => s.id).toList(), [
+        'g1',
+        'g2',
+        'g3',
+        'g4',
+        'shared',
+      ]);
+    },
+  );
 }

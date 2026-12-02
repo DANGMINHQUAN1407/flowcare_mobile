@@ -197,9 +197,40 @@ class BookingProvider extends ChangeNotifier {
   List<ServiceTypeModel> get services => _services;
   List<ServiceTypeModel> get serviceCatalog => _serviceCatalog;
 
-  /// Filter services by selected category
+  /// Filter services by selected category, aligned with Web's intakeServices
   List<ServiceTypeModel> get filteredServices {
     if (_services.isEmpty) return [];
+    final hasExplicitExamTypes = _services.any(
+      (s) => s.normalizedExamType != null,
+    );
+    if (hasExplicitExamTypes) {
+      final obGynDepartmentIds = _services
+          .where(
+            (s) =>
+                s.defaultDepartmentId != null &&
+                (s.code?.toUpperCase() == 'OB_CHECKUP' ||
+                    s.normalizedExamType == 'prenatal' ||
+                    s.normalizedExamType == 'gynecology'),
+          )
+          .map((s) => s.defaultDepartmentId!)
+          .toSet();
+      final target = _selectedCategory == 'gynecology'
+          ? 'gynecology'
+          : 'prenatal';
+      return _services
+          .where(
+            (s) =>
+                s.isActive &&
+                !s.isEmergency &&
+                s.code?.toUpperCase() != 'GEN_CHECKUP' &&
+                (obGynDepartmentIds.isEmpty ||
+                    s.defaultDepartmentId == null ||
+                    obGynDepartmentIds.contains(s.defaultDepartmentId)) &&
+                (s.normalizedExamType == null ||
+                    s.normalizedExamType == target),
+          )
+          .toList();
+    }
     if (_selectedCategory == 'prenatal') {
       final list = _services.where((s) => s.isPrenatal).toList();
       return list.isNotEmpty ? list : _services;
@@ -581,6 +612,7 @@ class BookingProvider extends ChangeNotifier {
     _services = services
         .where(
           (service) =>
+              service.isActive &&
               service.id.trim().isNotEmpty &&
               service.id != '00000000-0000-0000-0000-000000000000' &&
               (service.serviceType == null ||
