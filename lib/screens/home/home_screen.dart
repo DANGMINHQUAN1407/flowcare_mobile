@@ -10,6 +10,7 @@ import '../../providers/home_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../../widgets/error_state_widget.dart';
+import '../../widgets/flowcare_brand_logo.dart';
 import '../../widgets/loading_state_widget.dart';
 import '../../widgets/patient_notifications_sheet.dart';
 import '../../widgets/return_to_consultation_banner.dart';
@@ -83,18 +84,7 @@ class HomeScreen extends StatelessWidget {
     return AppBar(
       title: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(
-              Icons.local_hospital_rounded,
-              color: AppColors.primary,
-              size: 20,
-            ),
-          ),
+          const FlowCareBrandLogo(size: 34, borderRadius: 8),
           const SizedBox(width: 10),
           const Expanded(
             child: Column(

@@ -352,7 +352,7 @@ void main() {
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Đăng nhập'));
     await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
     await tester.pump();
-    expect(find.text('Nhập tên đăng nhập.'), findsOneWidget);
+    expect(find.text('Nhập số điện thoại.'), findsOneWidget);
     expect(find.text('Nhập mật khẩu.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

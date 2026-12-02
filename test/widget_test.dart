@@ -10,6 +10,7 @@ import 'package:flowcare_mobile/providers/history_provider.dart';
 import 'package:flowcare_mobile/providers/home_provider.dart';
 import 'package:flowcare_mobile/providers/profile_provider.dart';
 import 'package:flowcare_mobile/screens/main_shell_screen.dart';
+import 'package:flowcare_mobile/widgets/flowcare_brand_logo.dart';
 
 void main() {
   Widget buildTestApp({int initialIndex = 0}) {
@@ -90,6 +91,8 @@ void main() {
     expect(find.text('Đặt lịch khám'), findsWidgets);
     expect(find.text('Hồ sơ thai kỳ'), findsNothing);
     expect(find.text('Hồ sơ khám'), findsOneWidget);
+    expect(find.byType(FlowCareBrandLogo), findsOneWidget);
+    expect(find.byIcon(Icons.local_hospital_rounded), findsNothing);
 
     final greetingCard = find
         .ancestor(
