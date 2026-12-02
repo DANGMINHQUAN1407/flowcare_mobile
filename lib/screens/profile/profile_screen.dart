@@ -256,7 +256,10 @@ class ProfileScreen extends StatelessWidget {
           const Divider(height: 16),
           _buildInfoRow('Ngày sinh (DOB):', patient?.dob ?? 'Chưa cập nhật'),
           const Divider(height: 16),
-          _buildInfoRow('Giới tính:', 'Nữ (Mẹ & Bé)'),
+          _buildInfoRow(
+            'Giới tính:',
+            patient?.displayGender ?? 'Chưa cập nhật',
+          ),
           const Divider(height: 16),
           _buildInfoRow(
             'Mã định danh (CCCD):',

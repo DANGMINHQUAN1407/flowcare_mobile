@@ -103,4 +103,51 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test('PatientModel leaves unset gender null and maps known values', () {
+    final withoutGender = PatientModel.fromJson({
+      'id': id,
+      'fullName': 'Kiều Thanh Quyên',
+      'phone': '0908816728',
+    });
+    expect(withoutGender.gender, isNull);
+    expect(withoutGender.displayGender, isNull);
+
+    final blankGender = PatientModel.fromJson({
+      'id': id,
+      'fullName': 'Kiều Thanh Quyên',
+      'phone': '0908816728',
+      'gender': '   ',
+    });
+    expect(blankGender.gender, isNull);
+    expect(blankGender.displayGender, isNull);
+
+    expect(
+      PatientModel.fromJson({
+        'id': id,
+        'fullName': 'A',
+        'phone': '0900000001',
+        'gender': 'Female',
+      }).displayGender,
+      'Nữ',
+    );
+    expect(
+      PatientModel.fromJson({
+        'id': id,
+        'fullName': 'B',
+        'phone': '0900000002',
+        'gender': 'Male',
+      }).displayGender,
+      'Nam',
+    );
+    expect(
+      PatientModel.fromJson({
+        'id': id,
+        'fullName': 'C',
+        'phone': '0900000003',
+        'gender': 'Other',
+      }).displayGender,
+      'Khác',
+    );
+  });
 }

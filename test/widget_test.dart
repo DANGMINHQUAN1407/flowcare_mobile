@@ -160,6 +160,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('1. Thông tin định danh cá nhân'), findsOneWidget);
+    expect(find.text('Nữ (Mẹ & Bé)'), findsNothing);
     expect(find.text('2. Thông tin y tế & Nhóm máu'), findsOneWidget);
     expect(find.text('3. Hồ sơ thai sản & Tiền sử sản khoa'), findsOneWidget);
     expect(find.text('4. Hồ sơ sức khỏe phụ khoa'), findsOneWidget);

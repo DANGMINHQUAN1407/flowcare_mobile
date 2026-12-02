@@ -90,7 +90,7 @@ class PatientModel {
       fullName: json['fullName']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
       dob: _nonEmpty(json['dob']),
-      gender: _nonEmpty(json['gender']) ?? 'Female',
+      gender: _nonEmpty(json['gender']),
       address: _nonEmpty(json['address']),
       nationalId: _nonEmpty(json['nationalId']),
       bloodGroup: _nonEmpty(json['bloodGroup']),
@@ -191,5 +191,27 @@ class PatientModel {
       contraceptiveMethod: contraceptiveMethod ?? this.contraceptiveMethod,
       createdAt: createdAt ?? this.createdAt,
     );
+  }
+
+  String? get displayGender {
+    final normalized = _nonEmpty(gender);
+    if (normalized == null) return null;
+    switch (normalized.toLowerCase()) {
+      case 'female':
+      case 'f':
+      case 'nữ':
+      case 'nu':
+        return 'Nữ';
+      case 'male':
+      case 'm':
+      case 'nam':
+        return 'Nam';
+      case 'other':
+      case 'khác':
+      case 'khac':
+        return 'Khác';
+      default:
+        return normalized;
+    }
   }
 }

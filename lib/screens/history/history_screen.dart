@@ -232,7 +232,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     const SizedBox(height: 3),
                                     Text(
                                       patient != null
-                                          ? 'Sinh: ${_formatDobAndAge(patient.dob)} • Giới tính: ${patient.gender ?? 'Nữ'}'
+                                          ? 'Sinh: ${_formatDobAndAge(patient.dob)} • Giới tính: ${patient.displayGender ?? 'Chưa cập nhật'}'
                                           : 'Đồng bộ hồ sơ khám bệnh FlowCare',
                                       style: const TextStyle(
                                         fontSize: 12,
@@ -666,24 +666,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        patient?.gender ?? 'Nữ',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                    if (patient?.displayGender != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          patient!.displayGender!,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
