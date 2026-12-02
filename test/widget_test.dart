@@ -108,6 +108,24 @@ void main() {
       find.descendant(of: greetingCard, matching: find.text('Làm mới')),
       findsNothing,
     );
+
+    Rect actionCardRect(String title) {
+      return tester.getRect(
+        find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first,
+      );
+    }
+
+    final bookingRect = actionCardRect('Đặt lịch khám');
+    final routeRect = actionCardRect('Lộ trình khám');
+    final emrRect = actionCardRect('Sổ sức khỏe EMR');
+    final historyRect = actionCardRect('Lịch sử khám & Đơn');
+
+    expect(bookingRect.top, routeRect.top);
+    expect(bookingRect.width, closeTo(routeRect.width, 0.01));
+    expect(emrRect.top, historyRect.top);
+    expect(emrRect.top, greaterThan(bookingRect.bottom));
+    expect(emrRect.width, closeTo(historyRect.width, 0.01));
+    expect(emrRect.width, closeTo(bookingRect.width, 0.01));
   });
 
   testWidgets('BookingScreen renders OB/GYN categories and step wizard', (
