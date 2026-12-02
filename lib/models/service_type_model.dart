@@ -4,6 +4,9 @@ class ServiceTypeModel {
   final String? code;
   final String? description;
   final String? serviceType;
+  final String? examType;
+  final String? defaultDepartmentId;
+  final bool isActive;
   final double? price;
   final int? estimatedDurationMinutes;
 
@@ -13,12 +16,25 @@ class ServiceTypeModel {
     this.code,
     this.description,
     this.serviceType,
+    this.examType,
+    this.defaultDepartmentId,
+    this.isActive = true,
     this.price,
     this.estimatedDurationMinutes,
   });
 
+  static String? _nonEmpty(Object? value) {
+    final text = value?.toString().trim();
+    return (text == null || text.isEmpty) ? null : text;
+  }
+
+  String? get normalizedExamType => _nonEmpty(examType)?.toLowerCase();
+
   /// Check if this service belongs to Prenatal & Obstetrics category
   bool get isPrenatal {
+    if (normalizedExamType != null) {
+      return normalizedExamType == 'prenatal';
+    }
     final lower = (name + (code ?? '') + (description ?? '')).toLowerCase();
     return lower.contains('thai') ||
         lower.contains('sản') ||
@@ -30,6 +46,9 @@ class ServiceTypeModel {
 
   /// Check if this service belongs to Gynecology category
   bool get isGynecology {
+    if (normalizedExamType != null) {
+      return normalizedExamType == 'gynecology';
+    }
     final lower = (name + (code ?? '') + (description ?? '')).toLowerCase();
     return lower.contains('phụ khoa') ||
         lower.contains('gynecology') ||
@@ -43,7 +62,9 @@ class ServiceTypeModel {
   /// Check if this service is Emergency
   bool get isEmergency {
     final lower = (name + (code ?? '')).toLowerCase();
-    return lower.contains('cấp cứu') || lower.contains('emergency');
+    return normalizedExamType == 'obstetricemergency' ||
+        lower.contains('cấp cứu') ||
+        lower.contains('emergency');
   }
 
   /// Category tag for grouping in UI
@@ -63,9 +84,14 @@ class ServiceTypeModel {
     return ServiceTypeModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      code: json['code']?.toString(),
-      description: json['description']?.toString(),
-      serviceType: json['serviceType']?.toString(),
+      code: _nonEmpty(json['code']),
+      description: _nonEmpty(json['description']),
+      serviceType: _nonEmpty(json['serviceType']),
+      examType: _nonEmpty(json['examType']),
+      defaultDepartmentId:
+          _nonEmpty(json['defaultDepartmentId']) ??
+          _nonEmpty(json['departmentId']),
+      isActive: json['isActive'] is bool ? json['isActive'] as bool : true,
       price: json['price'] != null
           ? (json['price'] as num).toDouble()
           : (json['basePrice'] != null ? (json['basePrice'] as num).toDouble() : null),
@@ -82,6 +108,10 @@ class ServiceTypeModel {
       'code': code,
       'description': description,
       if (serviceType != null) 'serviceType': serviceType,
+      if (examType != null) 'examType': examType,
+      if (defaultDepartmentId != null)
+        'defaultDepartmentId': defaultDepartmentId,
+      'isActive': isActive,
       'price': price,
       'estimatedDurationMinutes': estimatedDurationMinutes,
     };
