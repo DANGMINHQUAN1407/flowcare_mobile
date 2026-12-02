@@ -284,7 +284,8 @@ class HomeScreen extends StatelessWidget {
       );
     }
 
-    if (homeProvider.encounterSummary?.isFinalized == true) {
+    if (homeProvider.journey?.isFinalized == true ||
+        homeProvider.encounterSummary?.isFinalized == true) {
       final summary = homeProvider.encounterSummary!;
       return Container(
         width: double.infinity,

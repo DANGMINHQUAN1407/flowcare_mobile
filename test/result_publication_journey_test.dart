@@ -28,7 +28,7 @@ void main() {
       '$title: finalized current report makes the service result available',
       () {
         final journey = PatientJourney.build(
-          summaryFixture(status: 'InQueue'),
+          summaryFixture(status: 'InQueue', queueStatus: 'Waiting'),
           planFixture(steps: [serviceFixture(title: title)]),
         );
         expect(
