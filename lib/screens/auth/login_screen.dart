@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/flowcare_brand_logo.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -70,10 +71,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(
-                        Icons.local_hospital_rounded,
-                        size: 56,
-                        color: AppColors.primary,
+                      const Center(
+                        child: FlowCareBrandLogo(size: 56, borderRadius: 14),
                       ),
                       const SizedBox(height: 16),
                       const Text(
@@ -107,13 +106,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         autofillHints: const [AutofillHints.username],
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Số điện thoại / Tên đăng nhập',
+                          labelText: 'Số điện thoại',
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) => value?.trim().isNotEmpty == true
                             ? null
-                            : 'Nhập tên đăng nhập.',
+                            : 'Nhập số điện thoại.',
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
