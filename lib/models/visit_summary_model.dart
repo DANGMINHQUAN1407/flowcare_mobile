@@ -2,6 +2,7 @@ class VisitSummaryModel {
   final String encounterId;
   final String? diagnosis;
   final String? plan;
+  final String? consultationServiceName;
   final List<VisitPrescriptionItem> prescriptions;
   final List<VisitServiceResult> services;
 
@@ -9,15 +10,42 @@ class VisitSummaryModel {
     required this.encounterId,
     this.diagnosis,
     this.plan,
+    this.consultationServiceName,
     this.prescriptions = const [],
     this.services = const [],
   });
+
+  static String? _nonEmpty(Object? value) {
+    final text = value?.toString().trim();
+    return (text == null || text.isEmpty) ? null : text;
+  }
+
+  static String? _consultationServiceName(Map<String, dynamic> json) {
+    final payment = json['payment'];
+    if (payment is Map<String, dynamic>) {
+      final items = payment['items'];
+      if (items is List) {
+        for (final item in items.whereType<Map<String, dynamic>>()) {
+          final purpose = item['purpose'];
+          final isConsultation =
+              purpose == 0 ||
+              purpose?.toString().trim().toLowerCase() == 'consultation';
+          if (isConsultation) {
+            final description = _nonEmpty(item['description']);
+            if (description != null) return description;
+          }
+        }
+      }
+    }
+    return _nonEmpty(json['serviceName']);
+  }
 
   factory VisitSummaryModel.fromJson(Map<String, dynamic> json) =>
       VisitSummaryModel(
         encounterId: json['encounterId'] as String,
         diagnosis: json['diagnosis'] as String?,
         plan: json['plan'] as String?,
+        consultationServiceName: _consultationServiceName(json),
         prescriptions: (json['prescriptions'] as List? ?? const [])
             .map(
               (item) =>

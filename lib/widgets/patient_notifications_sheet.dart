@@ -5,6 +5,7 @@ import 'dart:async';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/hospital_time.dart';
+import '../models/appointment_model.dart';
 import '../models/follow_up_order_model.dart';
 import '../providers/booking_provider.dart';
 import '../providers/home_provider.dart';
@@ -60,6 +61,11 @@ Future<void> showPatientNotifications(
                   labelColor: AppColors.primary,
                   unselectedLabelColor: Colors.black54,
                   indicatorColor: AppColors.primary,
+                  labelPadding: EdgeInsets.symmetric(horizontal: 8),
+                  labelStyle: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                   tabs: [
                     Tab(
                       icon: Icon(Icons.notifications_active_outlined, size: 20),
@@ -206,21 +212,23 @@ Future<void> showPatientNotifications(
                       return ListView(
                         padding: const EdgeInsets.all(16),
                         children: [
-                          // 1. Follow-Up Reminder Section
-                          _buildFollowUpSection(
-                            sheetContext,
-                            context,
-                            home,
-                            booking,
-                            followUp,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // 2. Appointment Section
-                          _buildAppointmentSection(appointment),
+                          if (followUp == null && appointment == null)
+                            _buildEmptyReminderCard(),
+                          if (followUp != null)
+                            _buildFollowUpSection(
+                              sheetContext,
+                              context,
+                              home,
+                              booking,
+                              followUp,
+                            ),
+                          if (followUp != null && appointment != null)
+                            const SizedBox(height: 16),
+                          if (appointment != null)
+                            _buildAppointmentSection(appointment),
                           const SizedBox(height: 20),
 
-                          // 3. Reminders & Device Alarm Action Buttons
+                          // Reminders & Device Alarm Action Buttons
                           _buildReminderActions(sheetContext, home, followUp),
                         ],
                       );
@@ -280,36 +288,36 @@ Future<void> showPatientNotifications(
   );
 }
 
+Widget _buildEmptyReminderCard() {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.grey.shade50,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.grey.shade200),
+    ),
+    child: const Row(
+      children: [
+        Icon(Icons.event_available_rounded, color: Colors.grey, size: 28),
+        SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Hiện chưa có chỉ định tái khám hoặc lịch hẹn sắp tới.',
+            style: TextStyle(color: Colors.black54, fontSize: 13),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 Widget _buildFollowUpSection(
   BuildContext sheetContext,
   BuildContext context,
   HomeProvider home,
   BookingProvider? booking,
-  FollowUpOrderModel? followUp,
+  FollowUpOrderModel followUp,
 ) {
-  if (followUp == null) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.event_available_rounded, color: Colors.grey, size: 28),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Hiện không có chỉ định tái khám mới từ Bác sĩ.',
-              style: TextStyle(color: Colors.black54, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   final formattedTimeStr = followUp.targetTime != null
       ? '${followUp.targetTime} · '
       : '';
@@ -451,30 +459,7 @@ Widget _buildFollowUpSection(
   );
 }
 
-Widget _buildAppointmentSection(dynamic appointment) {
-  if (appointment == null) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.calendar_today_rounded, color: Colors.grey, size: 24),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Chưa có lịch hẹn khám trực tuyến sắp tới.',
-              style: TextStyle(color: Colors.black54, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+Widget _buildAppointmentSection(AppointmentModel appointment) {
   final dateStr = hospitalTime(
     appointment.scheduledTime,
     pattern: 'HH:mm - dd/MM/yyyy',

@@ -1259,6 +1259,30 @@ class _BookingScreenState extends State<BookingScreen> {
               ],
             ),
           ],
+          if (bookingProvider.selectedService != null) ...[
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.medical_information_outlined,
+                  size: 16,
+                  color: Color(0xFF005BAC),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Dịch vụ khám: ${bookingProvider.selectedService!.name}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (scheduleDisplay != null) ...[
             const SizedBox(height: 8),
             Container(

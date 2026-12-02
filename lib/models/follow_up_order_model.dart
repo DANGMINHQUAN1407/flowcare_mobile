@@ -14,6 +14,9 @@ class FollowUpOrderModel {
   final String originalDoctorName;
   final String departmentId;
   final String departmentName;
+  final String? serviceId;
+  final String? serviceName;
+  final String? examType;
   final DateTime targetDate;
   final String? targetTime;
   final DateTime? targetAt;
@@ -33,6 +36,9 @@ class FollowUpOrderModel {
     required this.originalDoctorName,
     required this.departmentId,
     required this.departmentName,
+    this.serviceId,
+    this.serviceName,
+    this.examType,
     required this.targetDate,
     this.targetTime,
     this.targetAt,
@@ -63,6 +69,11 @@ class FollowUpOrderModel {
       hour,
       minute,
     ).subtract(const Duration(hours: 7));
+  }
+
+  static String? _nonEmpty(Object? value) {
+    final text = value?.toString().trim();
+    return (text == null || text.isEmpty) ? null : text;
   }
 
   static String? _normalizeTime(String? raw) {
@@ -108,6 +119,9 @@ class FollowUpOrderModel {
       originalDoctorName: json['originalDoctorName']?.toString() ?? 'Bác sĩ chuyên khoa',
       departmentId: json['departmentId']?.toString() ?? '',
       departmentName: json['departmentName']?.toString() ?? 'Khoa Sản - Phụ Khoa',
+      serviceId: _nonEmpty(json['serviceId']) ?? _nonEmpty(json['serviceTypeId']),
+      serviceName: _nonEmpty(json['serviceName']) ?? _nonEmpty(json['serviceTypeName']),
+      examType: _nonEmpty(json['examType']),
       targetDate: DateTime.tryParse(json['targetDate']?.toString() ?? '') ?? DateTime.now().add(const Duration(days: 14)),
       targetTime: structuredTime ?? targetAtTime ?? extractedTime,
       targetAt: parsedTargetAt,
@@ -130,6 +144,9 @@ class FollowUpOrderModel {
       'originalDoctorName': originalDoctorName,
       'departmentId': departmentId,
       'departmentName': departmentName,
+      if (serviceId != null) 'serviceId': serviceId,
+      if (serviceName != null) 'serviceName': serviceName,
+      if (examType != null) 'examType': examType,
       'targetDate': targetDate.toIso8601String(),
       if (targetTime != null) 'targetTime': targetTime,
       'diagnosis': diagnosis,
