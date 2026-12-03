@@ -80,10 +80,12 @@ class HomeProvider extends ChangeNotifier {
   }
 
   bool _isLoading = false, _isRefreshing = false, _refreshingJourney = false;
+  bool _pendingJourneyRefresh = false, _pendingIncludeFinalized = false;
   bool _disposed = false, _updatesEnabled = false, _liveConnecting = false;
   bool _isRealtimeConnected = false, _selectionPinned = false;
   bool _isJourneyStale = false, _isJourneyOffline = false;
   int _loadVersion = 0;
+  int _offerSignalVersion = 0;
   late final int _boundSessionVersion;
   String? _errorMessage, _journeyError;
   DateTime? _lastUpdatedAt;
@@ -107,6 +109,7 @@ class HomeProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String? get journeyError => _journeyError;
   DateTime? get lastUpdatedAt => _lastUpdatedAt;
+  int get offerSignalVersion => _offerSignalVersion;
   bool get isRealtimeConnected => _isRealtimeConnected;
   bool get isJourneyStale => _isJourneyStale;
   bool get isJourneyOffline => _isJourneyOffline;
@@ -457,7 +460,12 @@ class HomeProvider extends ChangeNotifier {
   }
 
   Future<void> refreshJourney({bool includeFinalized = false}) async {
-    if (_disposed || _isLoading || _isRefreshing || _refreshingJourney) return;
+    if (_disposed || _isLoading || _isRefreshing) return;
+    if (_refreshingJourney) {
+      _pendingJourneyRefresh = true;
+      if (includeFinalized) _pendingIncludeFinalized = true;
+      return;
+    }
     if (_encounterSummary == null) {
       if (patientId != null) await loadHomeData(isRefresh: true);
       return;
@@ -480,9 +488,16 @@ class HomeProvider extends ChangeNotifier {
       if (_isCurrent(version)) _markJourneyFailure(error);
     } finally {
       _refreshingJourney = false;
+      final shouldRetry = _pendingJourneyRefresh && !_disposed && _isCurrent(version);
+      final retryIncludeFinalized = _pendingIncludeFinalized;
+      _pendingJourneyRefresh = false;
+      _pendingIncludeFinalized = false;
       if (_isCurrent(version)) {
         _notify();
         _ensureRealtime();
+        if (shouldRetry) {
+          unawaited(refreshJourney(includeFinalized: retryIncludeFinalized));
+        }
       }
     }
   }
@@ -680,9 +695,13 @@ class HomeProvider extends ChangeNotifier {
     final id = direct ? payload['id'] : details['planId'];
     if (id is! String || id.isEmpty) return;
     final minutes = details['savedMinutes'];
+    final serverMessage = payload['message']?.toString().trim();
+    _offerSignalVersion++;
     _addNotice(
       'route-offer:$encounterId:$id',
-      minutes is int && minutes > 0
+      serverMessage != null && serverMessage.isNotEmpty
+          ? serverMessage
+          : minutes is int && minutes > 0
           ? 'Có lộ trình nhanh hơn khoảng $minutes phút'
           : 'Có đề xuất tối ưu lộ trình',
       encounterId: encounterId,
@@ -712,8 +731,9 @@ class HomeProvider extends ChangeNotifier {
     NotificationModel notification, {
     bool notify = true,
   }) {
-    if (notification.patientId != null && notification.patientId != patientId)
+    if (notification.patientId != null && notification.patientId != patientId) {
       return;
+    }
     final encounterId = notification.encounterId;
     final details = notification.parsedPayload;
     final isPayment = notification.type == 'PaymentSuccess';
@@ -732,6 +752,11 @@ class HomeProvider extends ChangeNotifier {
       _ =>
         'notification:${serverId ?? notification.createdAt.microsecondsSinceEpoch}',
     };
+    if (offerId != null &&
+        offerId.isNotEmpty &&
+        _notices.every((n) => n.key != key)) {
+      _offerSignalVersion++;
+    }
     _addNotice(
       key,
       message.isNotEmpty
