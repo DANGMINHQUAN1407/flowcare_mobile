@@ -6,6 +6,7 @@ class ParaclinicalPlanModel {
   final String? mode;
   final bool isLocked;
   final int? acceptedOfferSavedMinutes;
+  final String? offerTrigger;
   final String nextAfterPlan;
   final List<ParaclinicalStepModel> steps;
   final double? estimatedTotalMinutes;
@@ -20,6 +21,7 @@ class ParaclinicalPlanModel {
     this.mode,
     this.isLocked = false,
     this.acceptedOfferSavedMinutes,
+    this.offerTrigger,
     required this.nextAfterPlan,
     required this.steps,
     this.estimatedTotalMinutes,
@@ -31,6 +33,10 @@ class ParaclinicalPlanModel {
   bool get isCompleted => status.toLowerCase() == 'completed';
   bool get isDoctorOrdered => source.toLowerCase() == 'medicalorders';
   bool get followsOriginalOrder => mode == 'OriginalOrder';
+  bool get isRoomChangeOffer => const {
+    'bottleneckreroute',
+    'staffsuggested',
+  }.contains(offerTrigger?.toLowerCase());
 
   factory ParaclinicalPlanModel.fromJson(Map<String, dynamic> json) {
     final steps =
@@ -49,6 +55,10 @@ class ParaclinicalPlanModel {
       acceptedOfferSavedMinutes: switch (json['offer']) {
         {'status': 'Accepted', 'savedMinutes': final num minutes} =>
           minutes.round(),
+        _ => null,
+      },
+      offerTrigger: switch (json['offer']) {
+        {'trigger': final Object? raw} => _nonEmptyString(raw),
         _ => null,
       },
       nextAfterPlan: json['nextAfterPlan']?.toString() ?? '',
