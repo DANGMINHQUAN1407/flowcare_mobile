@@ -556,19 +556,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
+      expect(fake.requests, 0);
       expect(
         find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
         findsOneWidget,
       );
-
-      await tester.tap(find.text('Tối ưu lộ trình'));
-      await tester.pumpAndSettle();
-
-      // Room-change review uses eligibility instead of requestOptimization so it never hits ROUTE_ALREADY_ACCEPTED.
-      expect(fake.requests, 0);
       expect(find.text('Lộ trình đề xuất'), findsOneWidget);
       expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Từ chối đề xuất'), findsOneWidget);
 
       await tester.tap(find.text('Chấp nhận đề xuất'));
       await tester.pumpAndSettle();
@@ -624,7 +619,7 @@ void main() {
       await tester.pumpWidget(buildCard(0));
       await tester.pump();
       expect(fake.eligibilityCalls, 1);
-      expect(find.text('Tối ưu lộ trình'), findsNothing);
+      expect(find.text('Chấp nhận đề xuất'), findsNothing);
 
       // Signal arrives while initial eligibility check is still running.
       await tester.pumpWidget(buildCard(1));
@@ -641,7 +636,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fake.eligibilityCalls, 2);
-      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Từ chối đề xuất'), findsOneWidget);
       expect(
         find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
         findsOneWidget,
@@ -737,7 +733,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fakeOpt.eligibilityCalls, 1);
-      expect(find.text('Tối ưu lộ trình'), findsNothing);
+      expect(find.text('Chấp nhận đề xuất'), findsNothing);
 
       // Admin sends room-change proposal; patient's inbox receives RouteOfferAvailable.
       inboxHasRoomOffer = true;
@@ -747,11 +743,53 @@ void main() {
 
       expect(home.offerSignalVersion, 1);
       expect(fakeOpt.eligibilityCalls, 2);
-      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
+      expect(home.roomChangeOfferIdsFor('patient'), contains('offer-reroute'));
+      expect(find.text('Lộ trình đề xuất'), findsOneWidget);
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Từ chối đề xuất'), findsOneWidget);
       expect(
         find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'knownRoomChangeOfferIds reveals accept button even when eligibility omits offer trigger',
+    (tester) async {
+      final fake = _RoomChangeNoTriggerOptimization();
+      addTearDown(fake.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RouteOptimizationCard(
+                encounterId: 'visit',
+                patientId: 'patient',
+                allowOptimization: false,
+                knownRoomChangeOfferIds: const {'offer-reroute'},
+                service: fake,
+                currentPlan: ParaclinicalPlanModel.fromJson({
+                  'id': 'original',
+                  'encounterId': 'visit',
+                  'status': 'Active',
+                  'source': 'MedicalOrders',
+                  'isLocked': true,
+                  'nextAfterPlan': '',
+                  'offer': {'status': 'Accepted', 'savedMinutes': 46},
+                  'steps': const [],
+                }),
+                onChanged: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Từ chối đề xuất'), findsOneWidget);
     },
   );
 }
@@ -844,6 +882,28 @@ class _DynamicInboxRoomOfferOptimization extends RouteOptimizationService {
       },
     });
   }
+}
+
+class _RoomChangeNoTriggerOptimization extends RouteOptimizationService {
+  @override
+  Future<RouteOptimizationEligibility> eligibility(
+    String id,
+    String patient,
+  ) async => RouteOptimizationEligibility.fromJson({
+    'canOptimize': true,
+    'remainingOrders': 1,
+    'activePlanId': 'original',
+    'proposedPlanId': 'offer-reroute',
+    'savedMinutes': 13,
+    'offer': {
+      'id': 'offer-reroute',
+      'encounterId': id,
+      'status': 'Proposed',
+      'source': 'MedicalOrders',
+      'nextAfterPlan': '',
+      'steps': const [],
+    },
+  });
 }
 
 class _RoomChangeFakeOptimization extends FakeOptimization {

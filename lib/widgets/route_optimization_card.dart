@@ -22,6 +22,7 @@ class RouteOptimizationCard extends StatefulWidget {
   final RouteOptimizationService? service;
   final ParaclinicalPlanModel? currentPlan;
   final String? requestedOfferId;
+  final Set<String> knownRoomChangeOfferIds;
   final ValueChanged<String>? onRouteReviewed;
   const RouteOptimizationCard({
     super.key,
@@ -35,6 +36,7 @@ class RouteOptimizationCard extends StatefulWidget {
     this.service,
     this.currentPlan,
     this.requestedOfferId,
+    this.knownRoomChangeOfferIds = const {},
     this.onRouteReviewed,
   });
   @override
@@ -79,13 +81,18 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       (_hasRoomChangeOffer ||
           (widget.allowOptimization && !_routeLocked && !_routeAccepted));
 
+  bool _isKnownRoomChangeId(String? proposedPlanId) =>
+      proposedPlanId != null &&
+      widget.knownRoomChangeOfferIds.any((id) => _sameId(id, proposedPlanId));
+
   bool _isOpenRoomChangeOffer(RouteOptimizationEligibility? data) =>
       data != null &&
       data.canOptimize &&
       data.proposedPlanId != null &&
       _sameId(data.offer?.id, data.proposedPlanId) &&
       _sameId(data.offer?.encounterId, widget.encounterId) &&
-      data.offer?.isRoomChangeOffer == true &&
+      (data.offer?.isRoomChangeOffer == true ||
+          _isKnownRoomChangeId(data.proposedPlanId)) &&
       (widget.currentPlan == null ||
           _sameId(data.activePlanId, widget.currentPlan?.id)) &&
       _matchesRequest(data) &&
@@ -118,8 +125,14 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
             : 'Lộ trình đã thay đổi. Hãy xem lại dịch vụ và phòng được phân công.';
       }
     }
+    if (_isOpenRoomChangeOffer(_eligibility) &&
+        !_sameId(_reviewedOfferId, _eligibility?.proposedPlanId)) {
+      _reviewedOfferId = _eligibility?.proposedPlanId;
+    }
     if (oldWidget.refreshToken != widget.refreshToken ||
         oldWidget.refreshVersion != widget.refreshVersion ||
+        oldWidget.knownRoomChangeOfferIds.length !=
+            widget.knownRoomChangeOfferIds.length ||
         previous?.id != current?.id ||
         previous?.isLocked != current?.isLocked ||
         (oldWidget.isStale && !widget.isStale)) {
@@ -194,7 +207,9 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
         } else if (review) {
           _checkedWithoutOfferPlanId = data.activePlanId;
         }
-        if ((review || widget.requestedOfferId != null) &&
+        if ((review ||
+                widget.requestedOfferId != null ||
+                _isOpenRoomChangeOffer(data)) &&
             _matchesRequest(data) &&
             data.canOptimize &&
             !_expired(data)) {
@@ -229,7 +244,8 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       builder: (context) => AlertDialog(
         title: const Text('Bạn có chấp nhận lộ trình đề xuất không?'),
         content: Text(
-          offer.offer?.isRoomChangeOffer == true
+          (offer.offer?.isRoomChangeOffer == true ||
+                  _isKnownRoomChangeId(offer.proposedPlanId))
               ? 'Sau khi xác nhận, hệ thống sẽ chuyển dịch vụ sang phòng mới theo đề xuất và cập nhật thay cho lộ trình hiện tại.'
               : widget.currentPlan?.isProposed == true
               ? 'Phương án bạn chọn sẽ được gửi cho bác sĩ để duyệt và khóa lộ trình.'
@@ -473,11 +489,12 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               )
             else if (expired)
               const Text('Đề xuất tối ưu đã hết hạn.'),
-            if (roomChangeOffer && !reviewing) ...[
+            if (roomChangeOffer) ...[
               Text(
                 data?.savedMinutes != null && data!.savedMinutes! > 0
-                    ? 'Bệnh viện đề xuất đổi phòng giúp tiết kiệm ${data.savedMinutes} phút. Bấm Tối ưu lộ trình để xem và áp dụng.'
-                    : 'Bệnh viện đề xuất đổi phòng phù hợp hơn. Bấm Tối ưu lộ trình để xem và áp dụng.',
+                    ? 'Bệnh viện đề xuất đổi phòng giúp tiết kiệm ${data.savedMinutes} phút.'
+                    : 'Bệnh viện đề xuất đổi phòng phù hợp hơn.',
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
             ],

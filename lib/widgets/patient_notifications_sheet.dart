@@ -270,6 +270,10 @@ Future<void> showPatientNotifications(
                   requestedOfferId: offerId,
                   currentPlan: isCurrentVisit ? home.journey?.plan : null,
                   refreshToken: isCurrentVisit ? home.lastUpdatedAt : null,
+                  refreshVersion: isCurrentVisit ? home.offerSignalVersion : 0,
+                  knownRoomChangeOfferIds: isCurrentVisit
+                      ? home.roomChangeOfferIdsFor(encounterId)
+                      : const {},
                   isStale: isCurrentVisit && home.isJourneyStale,
                   service: optimizationService,
                   onChanged: () async {

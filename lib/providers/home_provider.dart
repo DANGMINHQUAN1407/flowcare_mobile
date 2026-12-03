@@ -31,6 +31,7 @@ class JourneyNotice {
   final String key;
   final String message;
   final String? encounterId, proposedPlanId, serverId;
+  final bool isRoomChangeOffer;
   final DateTime createdAt;
   bool isRead;
   JourneyNotice(
@@ -39,6 +40,7 @@ class JourneyNotice {
     this.encounterId,
     this.proposedPlanId,
     this.serverId,
+    this.isRoomChangeOffer = false,
     DateTime? createdAt,
     this.isRead = false,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -110,6 +112,19 @@ class HomeProvider extends ChangeNotifier {
   String? get journeyError => _journeyError;
   DateTime? get lastUpdatedAt => _lastUpdatedAt;
   int get offerSignalVersion => _offerSignalVersion;
+
+  Set<String> roomChangeOfferIdsFor(String encounterId) {
+    final target = encounterId.toLowerCase();
+    return {
+      for (final notice in _notices)
+        if (notice.isRoomChangeOffer &&
+            (notice.encounterId == null ||
+                notice.encounterId!.toLowerCase() == target) &&
+            notice.proposedPlanId != null &&
+            notice.proposedPlanId!.isNotEmpty)
+          notice.proposedPlanId!,
+    };
+  }
   bool get isRealtimeConnected => _isRealtimeConnected;
   bool get isJourneyStale => _isJourneyStale;
   bool get isJourneyOffline => _isJourneyOffline;
@@ -680,6 +695,18 @@ class HomeProvider extends ChangeNotifier {
     }
   }
 
+  bool _looksLikeRoomChangeOffer({String? trigger, String? message}) {
+    final normalizedTrigger = trigger?.trim().toLowerCase();
+    if (normalizedTrigger == 'bottleneckreroute' ||
+        normalizedTrigger == 'staffsuggested') {
+      return true;
+    }
+    final normalizedMessage = message?.toLowerCase() ?? '';
+    return normalizedMessage.contains('đổi phòng') ||
+        normalizedMessage.contains('chuyển sang') ||
+        normalizedMessage.contains('quá tải');
+  }
+
   void _announceRouteOffer(String encounterId, String event, Object? payload) {
     if (payload is! Map || payload['encounterId'] != encounterId) return;
     final direct = event == 'RouteOfferAvailable';
@@ -696,16 +723,22 @@ class HomeProvider extends ChangeNotifier {
     if (id is! String || id.isEmpty) return;
     final minutes = details['savedMinutes'];
     final serverMessage = payload['message']?.toString().trim();
+    final resolvedMessage = serverMessage != null && serverMessage.isNotEmpty
+        ? serverMessage
+        : minutes is int && minutes > 0
+        ? 'Có lộ trình nhanh hơn khoảng $minutes phút'
+        : 'Có đề xuất tối ưu lộ trình';
+    final isRoomChange = _looksLikeRoomChangeOffer(
+      trigger: details['trigger']?.toString(),
+      message: resolvedMessage,
+    );
     _offerSignalVersion++;
     _addNotice(
       'route-offer:$encounterId:$id',
-      serverMessage != null && serverMessage.isNotEmpty
-          ? serverMessage
-          : minutes is int && minutes > 0
-          ? 'Có lộ trình nhanh hơn khoảng $minutes phút'
-          : 'Có đề xuất tối ưu lộ trình',
+      resolvedMessage,
       encounterId: encounterId,
       proposedPlanId: id,
+      isRoomChangeOffer: isRoomChange,
     );
   }
 
@@ -752,23 +785,33 @@ class HomeProvider extends ChangeNotifier {
       _ =>
         'notification:${serverId ?? notification.createdAt.microsecondsSinceEpoch}',
     };
+    final resolvedMessage = message.isNotEmpty
+        ? message
+        : title.isNotEmpty
+        ? title
+        : isPayment
+        ? 'Đã chuyển tiền thành công qua PayOS.'
+        : 'Có thông báo mới từ bệnh viện.';
+    final isRoomChange =
+        notification.type == 'RouteOfferAvailable' &&
+        _looksLikeRoomChangeOffer(
+          trigger: details?['trigger']?.toString(),
+          message: '$title $resolvedMessage',
+        );
+    final existingNotice = _notices.where((n) => n.key == key).firstOrNull;
     if (offerId != null &&
         offerId.isNotEmpty &&
-        _notices.every((n) => n.key != key)) {
+        (existingNotice == null ||
+            (isRoomChange && !existingNotice.isRoomChangeOffer))) {
       _offerSignalVersion++;
     }
     _addNotice(
       key,
-      message.isNotEmpty
-          ? message
-          : title.isNotEmpty
-          ? title
-          : isPayment
-          ? 'Đã chuyển tiền thành công qua PayOS.'
-          : 'Có thông báo mới từ bệnh viện.',
+      resolvedMessage,
       encounterId: encounterId,
       proposedPlanId: offerId,
       serverId: serverId,
+      isRoomChangeOffer: isRoomChange,
       createdAt: notification.createdAt,
       isRead: notification.isRead,
       notify: notify,
@@ -831,6 +874,7 @@ class HomeProvider extends ChangeNotifier {
     String? encounterId,
     String? proposedPlanId,
     String? serverId,
+    bool isRoomChangeOffer = false,
     DateTime? createdAt,
     bool isRead = false,
     bool notify = true,
@@ -844,6 +888,8 @@ class HomeProvider extends ChangeNotifier {
       encounterId: encounterId,
       proposedPlanId: proposedPlanId,
       serverId: serverId,
+      isRoomChangeOffer:
+          isRoomChangeOffer || (previous?.isRoomChangeOffer == true),
       createdAt: createdAt,
       isRead:
           isRead ||

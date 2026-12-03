@@ -331,6 +331,9 @@ class _RouteScreenState extends State<RouteScreen> {
                       refreshToken: home.lastUpdatedAt,
                       refreshVersion:
                           home.offerSignalVersion + _routeRefreshVersion,
+                      knownRoomChangeOfferIds: home.roomChangeOfferIdsFor(
+                        home.encounterSummary!.encounterId,
+                      ),
                       service: widget.optimizationService,
                       onRouteReviewed: proposal != null || orders.length < 2
                           ? null
