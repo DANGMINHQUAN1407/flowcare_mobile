@@ -79,6 +79,9 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       (_hasRoomChangeOffer ||
           (widget.allowOptimization && !_routeLocked && !_routeAccepted));
 
+  // A room change the hospital offered is shown with its own accept/decline
+  // buttons wherever the card is (route tab or a notification), even when the
+  // notification tapped was for an older offer that this one replaced.
   bool _isOpenRoomChangeOffer(RouteOptimizationEligibility? data) =>
       data != null &&
       data.canOptimize &&
@@ -88,8 +91,12 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       data.offer?.isRoomChangeOffer == true &&
       (widget.currentPlan == null ||
           _sameId(data.activePlanId, widget.currentPlan?.id)) &&
-      _matchesRequest(data) &&
       !_expired(data);
+
+  /// Opened from a notification whose offer is no longer the open one.
+  bool get _notificationOutdated =>
+      widget.requestedOfferId != null &&
+      !_sameId(widget.requestedOfferId, _eligibility?.proposedPlanId);
 
   @override
   void initState() {
@@ -194,10 +201,11 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
         } else if (review) {
           _checkedWithoutOfferPlanId = data.activePlanId;
         }
-        if ((review || widget.requestedOfferId != null) &&
-            _matchesRequest(data) &&
-            data.canOptimize &&
-            !_expired(data)) {
+        if (((review || widget.requestedOfferId != null) &&
+                _matchesRequest(data) &&
+                data.canOptimize &&
+                !_expired(data)) ||
+            _isOpenRoomChangeOffer(data)) {
           _reviewedOfferId = data.proposedPlanId;
         }
       });
@@ -463,9 +471,15 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
             if (_notice != null) Text(_notice!),
             if (widget.isStale)
               const Text('Cập nhật lượt khám để xem đề xuất mới nhất.'),
+            if (roomChangeOffer && _notificationOutdated)
+              const Text(
+                'Thông báo này đã cũ. Dưới đây là đề xuất đổi phòng mới nhất của bệnh viện.',
+              ),
             if (_routeLocked && !roomChangeOffer)
               const Text('Lộ trình đã được bác sĩ khóa.')
-            else if (_routeAccepted && !roomChangeOffer)
+            else if (_routeAccepted &&
+                !roomChangeOffer &&
+                widget.requestedOfferId == null)
               Text(
                 appliedPlan?.isProposed == true
                     ? 'Bạn đã chấp nhận phương án này. Chờ bác sĩ duyệt và khóa lộ trình.'
@@ -482,6 +496,10 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               const SizedBox(height: 8),
             ],
             if (reviewedOffer != null) ...[
+              if (roomChangeOffer)
+                const Text(
+                  'Bệnh viện đề xuất chuyển bạn sang phòng khác để làm sớm hơn. Bạn có thể chấp nhận hoặc giữ nguyên lộ trình.',
+                ),
               if (reviewedOffer.savedMinutes case final minutes?)
                 Text(
                   'Dự kiến tiết kiệm $minutes phút.',
@@ -512,7 +530,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               Text(_error!, style: const TextStyle(color: AppColors.warning))
             else if (!validOffer &&
                 !_routeLocked &&
-                !_routeAccepted &&
+                (!_routeAccepted || widget.requestedOfferId != null) &&
                 !expired &&
                 !_loading)
               Semantics(liveRegion: true, child: Text(reason)),
@@ -547,7 +565,10 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               ),
               const SizedBox(height: 8),
             ],
-            if (appliedPlan?.acceptedOfferSavedMinutes case final minutes?)
+            if (appliedPlan?.acceptedOfferSavedMinutes case final minutes?
+                when !roomChangeOffer &&
+                    (widget.requestedOfferId == null ||
+                        _sameId(appliedPlan?.id, widget.requestedOfferId)))
               Text(
                 appliedPlan?.isProposed == true
                     ? 'Phương án đã chọn · Dự kiến tiết kiệm $minutes phút.'
