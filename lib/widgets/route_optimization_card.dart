@@ -69,8 +69,23 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       (_eligibility?.reason == 'ROUTE_ALREADY_ACCEPTED' &&
           (widget.currentPlan == null ||
               _eligibility?.activePlanId == widget.currentPlan?.id));
+  bool get _hasRoomChangeOffer => _isOpenRoomChangeOffer(_eligibility);
   bool get _canRespond =>
-      _canLoad && widget.allowOptimization && !_routeLocked && !_routeAccepted;
+      _canLoad &&
+      (_hasRoomChangeOffer ||
+          (widget.allowOptimization && !_routeLocked && !_routeAccepted));
+
+  bool _isOpenRoomChangeOffer(RouteOptimizationEligibility? data) =>
+      data != null &&
+      data.canOptimize &&
+      data.proposedPlanId != null &&
+      data.offer?.id == data.proposedPlanId &&
+      data.offer?.encounterId == widget.encounterId &&
+      data.offer?.isRoomChangeOffer == true &&
+      (widget.currentPlan == null ||
+          data.activePlanId == widget.currentPlan?.id) &&
+      _matchesRequest(data) &&
+      !_expired(data);
 
   @override
   void initState() {
@@ -138,7 +153,8 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
     if (!_canLoad || (review && !_canRespond)) return;
     setState(() => _loading = true);
     try {
-      final fetch = review && widget.requestedOfferId == null
+      final fetch =
+          review && widget.requestedOfferId == null && !_hasRoomChangeOffer
           ? _service.requestOptimization
           : _service.eligibility;
       final data = await fetch(widget.encounterId, widget.patientId);
@@ -194,7 +210,9 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       builder: (context) => AlertDialog(
         title: const Text('Bạn có chấp nhận lộ trình đề xuất không?'),
         content: Text(
-          widget.currentPlan?.isProposed == true
+          offer.offer?.isRoomChangeOffer == true
+              ? 'Sau khi xác nhận, hệ thống sẽ chuyển dịch vụ sang phòng mới theo đề xuất và cập nhật thay cho lộ trình hiện tại.'
+              : widget.currentPlan?.isProposed == true
               ? 'Phương án bạn chọn sẽ được gửi cho bác sĩ để duyệt và khóa lộ trình.'
               : 'Sau khi xác nhận, app sẽ áp dụng thứ tự mới và dừng tối ưu cho lộ trình này. Bác sĩ có thể khóa lộ trình trên màn hình của mình.',
         ),
@@ -338,17 +356,19 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
     final data = _eligibility;
     final offer = data?.offer;
     final expired = data != null && _expired(data);
+    final roomChangeOffer = _isOpenRoomChangeOffer(data);
     final validOffer =
-        widget.allowOptimization &&
-        !_routeLocked &&
-        !_routeAccepted &&
-        _matchesRequest(data) &&
-        (widget.currentPlan == null ||
-            data?.activePlanId == widget.currentPlan?.id) &&
-        data?.canOptimize == true &&
-        data?.proposedPlanId != null &&
-        offer?.id == data?.proposedPlanId &&
-        offer?.encounterId == widget.encounterId;
+        roomChangeOffer ||
+        (widget.allowOptimization &&
+            !_routeLocked &&
+            !_routeAccepted &&
+            _matchesRequest(data) &&
+            (widget.currentPlan == null ||
+                data?.activePlanId == widget.currentPlan?.id) &&
+            data?.canOptimize == true &&
+            data?.proposedPlanId != null &&
+            offer?.id == data?.proposedPlanId &&
+            offer?.encounterId == widget.encounterId);
     final reviewing = validOffer && _reviewedOfferId == data?.proposedPlanId;
     final enabled = _canRespond && _error == null && reviewing && !expired;
     final reviewedOffer = reviewing && !expired ? data : null;
@@ -368,7 +388,8 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
         !(data?.activePlanId == widget.currentPlan?.id &&
             data?.reason == 'TOO_FEW_STEPS');
     final showOptimize =
-        (!reviewing || expired) && (canRequest || (validOffer && !expired));
+        (!reviewing || expired) &&
+        (roomChangeOffer || canRequest || (validOffer && !expired));
     final checkedWithoutOffer =
         data?.reason == 'NO_BETTER_ROUTE' &&
         _checkedWithoutOfferPlanId != null &&
@@ -420,9 +441,9 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
             if (_notice != null) Text(_notice!),
             if (widget.isStale)
               const Text('Cập nhật lượt khám để xem đề xuất mới nhất.'),
-            if (_routeLocked)
+            if (_routeLocked && !roomChangeOffer)
               const Text('Lộ trình đã được bác sĩ khóa.')
-            else if (_routeAccepted)
+            else if (_routeAccepted && !roomChangeOffer)
               Text(
                 appliedPlan?.isProposed == true
                     ? 'Bạn đã chấp nhận phương án này. Chờ bác sĩ duyệt và khóa lộ trình.'
@@ -430,6 +451,14 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               )
             else if (expired)
               const Text('Đề xuất tối ưu đã hết hạn.'),
+            if (roomChangeOffer && !reviewing) ...[
+              Text(
+                data?.savedMinutes != null && data!.savedMinutes! > 0
+                    ? 'Bệnh viện đề xuất đổi phòng giúp tiết kiệm ${data.savedMinutes} phút. Bấm Tối ưu lộ trình để xem và áp dụng.'
+                    : 'Bệnh viện đề xuất đổi phòng phù hợp hơn. Bấm Tối ưu lộ trình để xem và áp dụng.',
+              ),
+              const SizedBox(height: 8),
+            ],
             if (reviewedOffer != null) ...[
               if (reviewedOffer.savedMinutes case final minutes?)
                 Text(
@@ -450,7 +479,9 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               FilledButton(
                 onPressed: _canRespond ? () => _load(review: true) : null,
                 child: Text(
-                  beforeApproval || widget.onRouteReviewed != null
+                  roomChangeOffer ||
+                          beforeApproval ||
+                          widget.onRouteReviewed != null
                       ? 'Tối ưu lộ trình'
                       : 'Nhờ tối ưu lộ trình',
                 ),

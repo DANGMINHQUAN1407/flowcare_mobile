@@ -478,4 +478,151 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'admin bottleneck room-change offer still shows Tối ưu lộ trình when already accepted, locked, or single step and replaces active route',
+    (tester) async {
+      final replacementPlan = ParaclinicalPlanModel.fromJson({
+        'id': 'offer-reroute',
+        'encounterId': 'visit',
+        'status': 'Active',
+        'source': 'MedicalOrders',
+        'nextAfterPlan': '',
+        'offer': {
+          'status': 'Accepted',
+          'trigger': 'BottleneckReroute',
+          'savedMinutes': 13,
+        },
+        'steps': [
+          {
+            'id': 's-new',
+            'medicalOrderId': 'mo-1',
+            'serviceTypeName': 'Đo NST (monitor tim thai)',
+            'assignedRoomName': 'Phòng Monitor Tim Thai 04',
+            'stepOrder': 1,
+            'status': 'InQueue',
+          },
+        ],
+      });
+      final fake = _RoomChangeFakeOptimization(replacementPlan)
+        ..activePlanId = 'original'
+        ..proposalId = 'offer-reroute';
+      addTearDown(fake.close);
+      var refreshed = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RouteOptimizationCard(
+                encounterId: 'visit',
+                patientId: 'patient',
+                allowOptimization: false,
+                service: fake,
+                currentPlan: ParaclinicalPlanModel.fromJson({
+                  'id': 'original',
+                  'encounterId': 'visit',
+                  'status': 'Active',
+                  'source': 'MedicalOrders',
+                  'isLocked': true,
+                  'nextAfterPlan': '',
+                  'offer': {'status': 'Accepted', 'savedMinutes': 46},
+                  'steps': [
+                    {
+                      'id': 's-old',
+                      'medicalOrderId': 'mo-1',
+                      'serviceTypeName': 'Đo NST (monitor tim thai)',
+                      'assignedRoomName': 'Phòng Monitor Tim Thai 01',
+                      'stepOrder': 1,
+                      'status': 'Pending',
+                    },
+                  ],
+                }),
+                onChanged: () async {
+                  refreshed++;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
+      expect(
+        find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Tối ưu lộ trình'));
+      await tester.pumpAndSettle();
+
+      // Room-change review uses eligibility instead of requestOptimization so it never hits ROUTE_ALREADY_ACCEPTED.
+      expect(fake.requests, 0);
+      expect(find.text('Lộ trình đề xuất'), findsOneWidget);
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+
+      await tester.tap(find.text('Chấp nhận đề xuất'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận chấp nhận'));
+      await tester.pumpAndSettle();
+
+      expect(fake.calls, 1);
+      expect(refreshed, 1);
+      expect(find.text('Đã áp dụng lộ trình tối ưu.'), findsOneWidget);
+    },
+  );
+}
+
+class _RoomChangeFakeOptimization extends FakeOptimization {
+  final ParaclinicalPlanModel replacementPlan;
+  _RoomChangeFakeOptimization(this.replacementPlan);
+
+  @override
+  Future<RouteOptimizationEligibility> eligibility(
+    String id,
+    String patient,
+  ) async => RouteOptimizationEligibility.fromJson({
+    'canOptimize': !proposed,
+    'remainingOrders': 1,
+    'activePlanId': proposed ? replacementPlan.id : activePlanId,
+    if (!proposed) 'proposedPlanId': proposalId,
+    if (!proposed) 'savedMinutes': 13,
+    if (!proposed) 'currentTotalMinutes': 88,
+    if (!proposed) 'offeredTotalMinutes': 75,
+    if (!proposed)
+      'offer': {
+        'id': proposalId,
+        'encounterId': encounterId,
+        'status': 'Proposed',
+        'source': 'MedicalOrders',
+        'nextAfterPlan': '',
+        'offer': {
+          'status': 'Offered',
+          'trigger': 'BottleneckReroute',
+          'savedMinutes': 13,
+        },
+        'steps': [
+          {
+            'id': 's-offer',
+            'medicalOrderId': 'mo-1',
+            'serviceTypeName': 'Đo NST (monitor tim thai)',
+            'assignedRoomName': 'Phòng Monitor Tim Thai 04',
+            'stepOrder': 1,
+            'status': 'Pending',
+          },
+        ],
+      },
+  });
+
+  @override
+  Future<ParaclinicalPlanModel> accept(
+    String id,
+    String patient,
+    String proposedPlanId,
+  ) async {
+    calls++;
+    proposed = true;
+    return replacementPlan;
+  }
 }
