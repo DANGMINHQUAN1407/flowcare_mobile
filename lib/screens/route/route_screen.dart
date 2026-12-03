@@ -36,6 +36,7 @@ class _RouteScreenState extends State<RouteScreen> {
   late final MedicalPaymentService _paymentService =
       widget.paymentService ?? MedicalPaymentService();
   bool _paymentDialogOpen = false;
+  int _routeRefreshVersion = 0;
   (int, String, String)? _reviewedRoute;
   (int, int, String, DateTime?)? _billingKey;
   Future<Map<String, double>>? _billing;
@@ -48,7 +49,10 @@ class _RouteScreenState extends State<RouteScreen> {
   @override
   void didUpdateWidget(covariant RouteScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isVisible && !oldWidget.isVisible) _billing = null;
+    if (widget.isVisible && !oldWidget.isVisible) {
+      _billing = null;
+      _routeRefreshVersion++;
+    }
   }
 
   @override
@@ -234,10 +238,15 @@ class _RouteScreenState extends State<RouteScreen> {
           actions: [
             IconButton(
               tooltip: 'Thông báo lượt khám',
-              onPressed: () => showPatientNotifications(
-                context,
-                optimizationService: widget.optimizationService,
-              ),
+              onPressed: () async {
+                await showPatientNotifications(
+                  context,
+                  optimizationService: widget.optimizationService,
+                );
+                if (mounted) {
+                  setState(() => _routeRefreshVersion++);
+                }
+              },
               icon: Badge(
                 isLabelVisible: home.unreadNoticeCount > 0,
                 label: Text(home.unreadNoticeCount.toString()),
@@ -320,6 +329,8 @@ class _RouteScreenState extends State<RouteScreen> {
                       isStale: home.isJourneyStale,
                       allowOptimization: canReviewOffer,
                       refreshToken: home.lastUpdatedAt,
+                      refreshVersion:
+                          home.offerSignalVersion + _routeRefreshVersion,
                       service: widget.optimizationService,
                       onRouteReviewed: proposal != null || orders.length < 2
                           ? null

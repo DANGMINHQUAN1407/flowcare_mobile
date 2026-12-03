@@ -1,18 +1,26 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
 import 'package:flowcare_mobile/core/network/api_client.dart';
 import 'package:flowcare_mobile/core/network/api_exceptions.dart';
 import 'package:flowcare_mobile/models/paraclinical_plan_model.dart';
 import 'package:flowcare_mobile/models/patient_journey_model.dart';
 import 'package:flowcare_mobile/models/route_optimization_model.dart';
+import 'package:flowcare_mobile/providers/home_provider.dart';
+import 'package:flowcare_mobile/screens/route/route_screen.dart';
+import 'package:flowcare_mobile/services/notification_service.dart';
 import 'package:flowcare_mobile/services/patient_session_service.dart';
 import 'package:flowcare_mobile/services/route_optimization_service.dart';
 import 'package:flowcare_mobile/widgets/journey_next_stop.dart';
 import 'package:flowcare_mobile/widgets/route_optimization_card.dart';
 
 import 'fixtures/journey_fixtures.dart';
+import 'home_journey_provider_test.dart' show fakeHome, FakeEncounters;
 
 class FakeOptimization extends RouteOptimizationService {
   int calls = 0;
@@ -572,6 +580,270 @@ void main() {
       expect(find.text('Đã áp dụng lộ trình tối ưu.'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'queues follow-up eligibility reload when refreshVersion changes during in-flight check',
+    (tester) async {
+      final fake = _QueuedReloadOptimization();
+      addTearDown(fake.close);
+      final currentPlan = ParaclinicalPlanModel.fromJson({
+        'id': 'original',
+        'encounterId': 'visit',
+        'status': 'Active',
+        'source': 'MedicalOrders',
+        'nextAfterPlan': '',
+        'offer': {'status': 'Accepted', 'savedMinutes': 46},
+        'steps': [
+          {
+            'id': 's-old',
+            'medicalOrderId': 'mo-1',
+            'serviceTypeName': 'Đo NST (monitor tim thai)',
+            'assignedRoomName': 'Phòng Monitor Tim Thai 01',
+            'stepOrder': 1,
+            'status': 'InQueue',
+          },
+        ],
+      });
+
+      Widget buildCard(int version) => MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: RouteOptimizationCard(
+              encounterId: 'visit',
+              patientId: 'patient',
+              allowOptimization: false,
+              refreshVersion: version,
+              service: fake,
+              currentPlan: currentPlan,
+              onChanged: () async {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildCard(0));
+      await tester.pump();
+      expect(fake.eligibilityCalls, 1);
+      expect(find.text('Tối ưu lộ trình'), findsNothing);
+
+      // Signal arrives while initial eligibility check is still running.
+      await tester.pumpWidget(buildCard(1));
+      await tester.pump();
+
+      fake.firstLoad.complete(
+        RouteOptimizationEligibility.fromJson({
+          'canOptimize': false,
+          'reason': 'ROUTE_ALREADY_ACCEPTED',
+          'remainingOrders': 1,
+          'activePlanId': 'original',
+        }),
+      );
+      await tester.pumpAndSettle();
+
+      expect(fake.eligibilityCalls, 2);
+      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
+      expect(
+        find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'HomeProvider increments offerSignalVersion on RouteOfferAvailable notice and reloads RouteScreen optimization card',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var inboxHasRoomOffer = false;
+      final apiClient = ApiClient(
+        baseUrl: 'https://example.test/api/v1',
+        client: MockClient((request) async {
+          if (request.method == 'GET' &&
+              request.url.path == '/api/v1/patients/me/notifications') {
+            final items = inboxHasRoomOffer
+                ? [
+                    {
+                      'id': 'notif-room-1',
+                      'patientId': 'patient',
+                      'encounterId': 'patient',
+                      'type': 'RouteOfferAvailable',
+                      'title': 'Đề nghị đổi phòng cận lâm sàng',
+                      'message':
+                          'Phòng hiện tại đang quá tải; đề nghị chuyển sang Phòng Monitor Tim Thai 04. Bạn có thể đồng ý chuyển phòng hoặc giữ nguyên lộ trình.',
+                      'payloadJson': jsonEncode({
+                        'planId': 'offer-reroute',
+                        'trigger': 'BottleneckReroute',
+                        'savedMinutes': 13,
+                      }),
+                      'createdAt': '2026-12-03T15:58:35+07:00',
+                    },
+                  ]
+                : const <Map<String, dynamic>>[];
+            return http.Response(
+              jsonEncode({'success': true, 'data': items}),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }
+          return http.Response(
+            '{"success":true,"data":{}}',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+      addTearDown(apiClient.close);
+
+      final fakeOpt = _DynamicInboxRoomOfferOptimization();
+      addTearDown(fakeOpt.close);
+
+      final home = fakeHome(
+        encounters: FakeEncounters()
+          ..summary = summaryFixture(status: 'InProgress', queueStatus: 'Done')
+          ..plan = ParaclinicalPlanModel.fromJson({
+            'id': 'original',
+            'encounterId': 'patient',
+            'status': 'Active',
+            'source': 'MedicalOrders',
+            'isLocked': false,
+            'nextAfterPlan': 'Quay lại bác sĩ',
+            'offer': {'status': 'Accepted', 'savedMinutes': 46},
+            'steps': [
+              {
+                'id': 's-old',
+                'medicalOrderId': 'mo-1',
+                'serviceTypeName': 'Đo NST (monitor tim thai)',
+                'assignedRoomName': 'Phòng Monitor Tim Thai 01',
+                'stepOrder': 1,
+                'status': 'InQueue',
+              },
+            ],
+          }),
+        notificationService: NotificationService(apiClient: apiClient),
+      );
+      addTearDown(home.dispose);
+      await home.loadHomeData();
+      expect(home.offerSignalVersion, 0);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<HomeProvider>.value(
+          value: home,
+          child: MaterialApp(home: RouteScreen(optimizationService: fakeOpt)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(fakeOpt.eligibilityCalls, 1);
+      expect(find.text('Tối ưu lộ trình'), findsNothing);
+
+      // Admin sends room-change proposal; patient's inbox receives RouteOfferAvailable.
+      inboxHasRoomOffer = true;
+      fakeOpt.offerAvailable = true;
+      await home.refreshInbox();
+      await tester.pumpAndSettle();
+
+      expect(home.offerSignalVersion, 1);
+      expect(fakeOpt.eligibilityCalls, 2);
+      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
+      expect(
+        find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
+        findsOneWidget,
+      );
+    },
+  );
+}
+
+class _QueuedReloadOptimization extends RouteOptimizationService {
+  int eligibilityCalls = 0;
+  final firstLoad = Completer<RouteOptimizationEligibility>();
+
+  @override
+  Future<RouteOptimizationEligibility> eligibility(
+    String id,
+    String patient,
+  ) {
+    eligibilityCalls++;
+    if (eligibilityCalls == 1) return firstLoad.future;
+    return Future.value(
+      RouteOptimizationEligibility.fromJson({
+        'canOptimize': true,
+        'remainingOrders': 1,
+        'activePlanId': 'ORIGINAL',
+        'proposedPlanId': 'OFFER-REROUTE',
+        'savedMinutes': 13,
+        'currentTotalMinutes': 88,
+        'offeredTotalMinutes': 75,
+        'offer': {
+          'id': 'offer-reroute',
+          'encounterId': 'VISIT',
+          'status': 'Proposed',
+          'source': 'MedicalOrders',
+          'nextAfterPlan': '',
+          'offer': {
+            'status': 'Offered',
+            'trigger': 'BottleneckReroute',
+            'savedMinutes': 13,
+          },
+          'steps': [],
+        },
+      }),
+    );
+  }
+}
+
+class _DynamicInboxRoomOfferOptimization extends RouteOptimizationService {
+  int eligibilityCalls = 0;
+  bool offerAvailable = false;
+
+  @override
+  Future<RouteOptimizationEligibility> eligibility(
+    String id,
+    String patient,
+  ) async {
+    eligibilityCalls++;
+    if (!offerAvailable) {
+      return RouteOptimizationEligibility.fromJson({
+        'canOptimize': false,
+        'reason': 'ROUTE_ALREADY_ACCEPTED',
+        'remainingOrders': 1,
+        'activePlanId': 'original',
+      });
+    }
+    return RouteOptimizationEligibility.fromJson({
+      'canOptimize': true,
+      'remainingOrders': 1,
+      'activePlanId': 'original',
+      'proposedPlanId': 'offer-reroute',
+      'savedMinutes': 13,
+      'currentTotalMinutes': 88,
+      'offeredTotalMinutes': 75,
+      'offer': {
+        'id': 'offer-reroute',
+        'encounterId': id,
+        'status': 'Proposed',
+        'source': 'MedicalOrders',
+        'nextAfterPlan': '',
+        'offer': {
+          'status': 'Offered',
+          'trigger': 'BottleneckReroute',
+          'savedMinutes': 13,
+        },
+        'steps': [
+          {
+            'id': 's-offer',
+            'medicalOrderId': 'mo-1',
+            'serviceTypeName': 'Đo NST (monitor tim thai)',
+            'assignedRoomName': 'Phòng Monitor Tim Thai 04',
+            'stepOrder': 1,
+            'status': 'Pending',
+          },
+        ],
+      },
+    });
+  }
 }
 
 class _RoomChangeFakeOptimization extends FakeOptimization {

@@ -17,6 +17,7 @@ class RouteOptimizationCard extends StatefulWidget {
   final bool isStale;
   final bool allowOptimization;
   final DateTime? refreshToken;
+  final int refreshVersion;
   final Future<void> Function() onChanged;
   final RouteOptimizationService? service;
   final ParaclinicalPlanModel? currentPlan;
@@ -30,6 +31,7 @@ class RouteOptimizationCard extends StatefulWidget {
     this.isStale = false,
     this.allowOptimization = true,
     this.refreshToken,
+    this.refreshVersion = 0,
     this.service,
     this.currentPlan,
     this.requestedOfferId,
@@ -49,7 +51,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
   String? _error, _notice;
   String? _reviewedOfferId;
   String? _checkedWithoutOfferPlanId;
-  bool _loading = false, _sending = false;
+  bool _loading = false, _sending = false, _pendingReload = false;
   bool get _allowed =>
       !PatientSessionService().isDemo && ApiClient.authToken != null;
   bool get _current =>
@@ -59,6 +61,8 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       PatientSessionService().patientId == widget.patientId;
   bool get _canLoad =>
       _current && _allowed && !_loading && !_sending && !widget.isStale;
+  bool _sameId(String? a, String? b) =>
+      a != null && b != null && a.toLowerCase() == b.toLowerCase();
   bool get _routeLocked =>
       widget.currentPlan?.isProposed != true &&
       (widget.currentPlan?.isLocked == true ||
@@ -68,7 +72,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       widget.currentPlan?.acceptedOfferSavedMinutes != null ||
       (_eligibility?.reason == 'ROUTE_ALREADY_ACCEPTED' &&
           (widget.currentPlan == null ||
-              _eligibility?.activePlanId == widget.currentPlan?.id));
+              _sameId(_eligibility?.activePlanId, widget.currentPlan?.id)));
   bool get _hasRoomChangeOffer => _isOpenRoomChangeOffer(_eligibility);
   bool get _canRespond =>
       _canLoad &&
@@ -79,11 +83,11 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       data != null &&
       data.canOptimize &&
       data.proposedPlanId != null &&
-      data.offer?.id == data.proposedPlanId &&
-      data.offer?.encounterId == widget.encounterId &&
+      _sameId(data.offer?.id, data.proposedPlanId) &&
+      _sameId(data.offer?.encounterId, widget.encounterId) &&
       data.offer?.isRoomChangeOffer == true &&
       (widget.currentPlan == null ||
-          data.activePlanId == widget.currentPlan?.id) &&
+          _sameId(data.activePlanId, widget.currentPlan?.id)) &&
       _matchesRequest(data) &&
       !_expired(data);
 
@@ -115,10 +119,19 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       }
     }
     if (oldWidget.refreshToken != widget.refreshToken ||
+        oldWidget.refreshVersion != widget.refreshVersion ||
         previous?.id != current?.id ||
         previous?.isLocked != current?.isLocked ||
         (oldWidget.isStale && !widget.isStale)) {
+      _scheduleReload();
+    }
+  }
+
+  void _scheduleReload() {
+    if (_canLoad) {
       unawaited(_load());
+    } else if (_current && _allowed && !widget.isStale && (_loading || _sending)) {
+      _pendingReload = true;
     }
   }
 
@@ -134,7 +147,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
 
   bool _matchesRequest(RouteOptimizationEligibility? data) =>
       widget.requestedOfferId == null ||
-      widget.requestedOfferId == data?.proposedPlanId;
+      _sameId(widget.requestedOfferId, data?.proposedPlanId);
 
   void _showEligibility(RouteOptimizationEligibility data) {
     _expiryTimer?.cancel();
@@ -199,7 +212,13 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
     } catch (error) {
       if (_current) setState(() => _error = patientErrorMessage(error));
     } finally {
-      if (_current) setState(() => _loading = false);
+      if (_current) {
+        setState(() => _loading = false);
+        if (_pendingReload && _canLoad) {
+          _pendingReload = false;
+          unawaited(_load());
+        }
+      }
     }
   }
 
@@ -323,11 +342,13 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       unawaited(widget.onChanged());
     } finally {
       if (_current) {
+        final shouldReload = refresh || _pendingReload;
+        _pendingReload = false;
         setState(() {
           _sending = false;
           _reviewedOfferId = null;
         });
-        if (refresh) await _load();
+        if (shouldReload) await _load();
       }
     }
   }
@@ -364,12 +385,13 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
             !_routeAccepted &&
             _matchesRequest(data) &&
             (widget.currentPlan == null ||
-                data?.activePlanId == widget.currentPlan?.id) &&
+                _sameId(data?.activePlanId, widget.currentPlan?.id)) &&
             data?.canOptimize == true &&
             data?.proposedPlanId != null &&
-            offer?.id == data?.proposedPlanId &&
-            offer?.encounterId == widget.encounterId);
-    final reviewing = validOffer && _reviewedOfferId == data?.proposedPlanId;
+            _sameId(offer?.id, data?.proposedPlanId) &&
+            _sameId(offer?.encounterId, widget.encounterId));
+    final reviewing =
+        validOffer && _sameId(_reviewedOfferId, data?.proposedPlanId);
     final enabled = _canRespond && _error == null && reviewing && !expired;
     final reviewedOffer = reviewing && !expired ? data : null;
     final beforeApproval = widget.currentPlan?.isProposed == true;
