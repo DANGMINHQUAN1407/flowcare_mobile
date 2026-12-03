@@ -272,6 +272,15 @@ Future<void> showPatientNotifications(
                   refreshToken: isCurrentVisit ? home.lastUpdatedAt : null,
                   isStale: isCurrentVisit && home.isJourneyStale,
                   service: optimizationService,
+                  offerMessageFor: (id) => home.notices
+                      .where(
+                        (notice) =>
+                            notice.proposedPlanId?.toLowerCase() ==
+                                id.toLowerCase() &&
+                            notice.message.trim().isNotEmpty,
+                      )
+                      .firstOrNull
+                      ?.message,
                   onChanged: () async {
                     if (session.version == version &&
                         home.encounterSummary?.encounterId == encounterId) {

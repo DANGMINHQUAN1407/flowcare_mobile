@@ -23,6 +23,14 @@ class RouteOptimizationCard extends StatefulWidget {
   final ParaclinicalPlanModel? currentPlan;
   final String? requestedOfferId;
   final ValueChanged<String>? onRouteReviewed;
+
+  /// Text of the hospital notification that announced [offerId], if known,
+  /// so a room-change offer shows the same wording the patient was sent.
+  final String? Function(String offerId)? offerMessageFor;
+
+  /// Called after a frame whenever an open room-change offer from the
+  /// hospital appears (true) or goes away (false).
+  final ValueChanged<bool>? onRoomChangeOfferChanged;
   const RouteOptimizationCard({
     super.key,
     required this.encounterId,
@@ -36,6 +44,8 @@ class RouteOptimizationCard extends StatefulWidget {
     this.currentPlan,
     this.requestedOfferId,
     this.onRouteReviewed,
+    this.offerMessageFor,
+    this.onRoomChangeOfferChanged,
   });
   @override
   State<RouteOptimizationCard> createState() => _RouteOptimizationCardState();
@@ -52,6 +62,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
   String? _reviewedOfferId;
   String? _checkedWithoutOfferPlanId;
   bool _loading = false, _sending = false, _pendingReload = false;
+  bool _reportedRoomChangeOffer = false;
   bool get _allowed =>
       !PatientSessionService().isDemo && ApiClient.authToken != null;
   bool get _current =>
@@ -379,6 +390,192 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
     return 'Chưa xác minh được phản hồi. ${patientErrorMessage(error)}';
   }
 
+  void _reportRoomChangeOffer(bool open) {
+    if (open == _reportedRoomChangeOffer) return;
+    _reportedRoomChangeOffer = open;
+    final callback = widget.onRoomChangeOfferChanged;
+    if (callback == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _reportedRoomChangeOffer == open) callback(open);
+    });
+  }
+
+  /// Services the offer moves to another room, compared with the route the
+  /// patient is following now.
+  List<_RoomChange> _roomChanges(ParaclinicalPlanModel offer) {
+    final current = widget.currentPlan;
+    if (current == null) return const [];
+    String keyOf(ParaclinicalStepModel step) =>
+        (step.medicalOrderId ?? step.preExamOrderId ?? step.serviceTypeName)
+            .toLowerCase();
+    final before = {for (final step in current.steps) keyOf(step): step};
+    return [
+      for (final step in offer.steps)
+        if (before[keyOf(step)] case final old?
+            when !step.isResolved &&
+                (old.assignedRoomId != null && step.assignedRoomId != null
+                    ? !_sameId(old.assignedRoomId, step.assignedRoomId)
+                    : old.roomName != step.roomName))
+          _RoomChange(step.serviceTypeName, old.location, step.location),
+    ];
+  }
+
+  Widget _roomChangeOfferCard(
+    RouteOptimizationEligibility data, {
+    required bool reviewing,
+    required bool enabled,
+  }) {
+    final offer = data.offer!;
+    final changes = _roomChanges(offer);
+    final serverMessage = widget.offerMessageFor?.call(offer.id)?.trim();
+    final message = serverMessage != null && serverMessage.isNotEmpty
+        ? serverMessage
+        : changes.length == 1
+        ? 'Phòng hiện tại đang đông. Bệnh viện đề xuất chuyển ${changes.first.service} sang ${changes.first.to} để làm sớm hơn. Bạn có thể đồng ý chuyển phòng hoặc giữ nguyên lộ trình.'
+        : 'Bệnh viện đề xuất chuyển bạn sang phòng khác để làm sớm hơn. Bạn có thể đồng ý chuyển phòng hoặc giữ nguyên lộ trình.';
+    final pending = offer.steps.where((step) => !step.isResolved).toList();
+    const label = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textSecondary,
+    );
+    return Container(
+      key: const ValueKey('route-optimization-card'),
+      decoration: BoxDecoration(
+        color: AppColors.warningLight,
+        border: Border.all(color: AppColors.warning, width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        key: const ValueKey('room-change-offer'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.swap_horiz_rounded, color: AppColors.warning),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Bệnh viện đề xuất đổi phòng',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cập nhật đề xuất',
+                onPressed: _canLoad ? _load : null,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          if (_loading || _sending) ...[
+            const LinearProgressIndicator(),
+            const Text('Đang kiểm tra lộ trình, vui lòng chờ.'),
+          ],
+          if (_notice != null) Text(_notice!),
+          if (widget.isStale)
+            const Text('Cập nhật lượt khám để xem đề xuất mới nhất.'),
+          if (_notificationOutdated)
+            const Text(
+              'Thông báo này đã cũ. Dưới đây là đề xuất đổi phòng mới nhất của bệnh viện.',
+            ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Nội dung thông báo', style: label),
+                const SizedBox(height: 4),
+                Text(message, style: const TextStyle(height: 1.4)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (changes.isNotEmpty) ...[
+            const Text('Thay đổi phòng', style: label),
+            for (final change in changes)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      change.service,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      'Phòng cũ: ${change.from.isEmpty ? 'Chưa rõ' : change.from}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                    Text(
+                      'Phòng mới: ${change.to.isEmpty ? 'Chưa rõ' : change.to}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+          ] else if (pending.isNotEmpty) ...[
+            const Text('Phòng đề xuất', style: label),
+            for (final step in pending)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${step.serviceTypeName}: ${step.location.isEmpty ? 'Chưa rõ' : step.location}',
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
+          if (data.savedMinutes case final minutes? when minutes > 0)
+            Text(
+              'Dự kiến tiết kiệm $minutes phút.',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          if (data.expiresAt case final expires?)
+            Text(
+              'Có hiệu lực đến ${TimeOfDay.fromDateTime(expires.toLocal()).format(context)}',
+            ),
+          if (_error != null)
+            Text(_error!, style: const TextStyle(color: AppColors.warning)),
+          const SizedBox(height: 8),
+          if (reviewing) ...[
+            _RouteStepsSection(
+              key: ValueKey('proposed-route-${offer.id}'),
+              title: 'Lộ trình đề xuất',
+              plan: offer,
+              totalMinutes: data.offeredTotalMinutes?.toDouble(),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const ValueKey('accept-route-offer'),
+              onPressed: enabled ? () => _confirmAccept(data) : null,
+              child: const Text('Chấp nhận đề xuất'),
+            ),
+            OutlinedButton(
+              onPressed: enabled ? () => _decline(data) : null,
+              child: const Text('Từ chối đề xuất'),
+            ),
+          ] else
+            FilledButton(
+              onPressed: _canRespond ? () => _load(review: true) : null,
+              child: const Text('Xem đề xuất'),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_allowed) return const SizedBox.shrink();
@@ -402,6 +599,10 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
         validOffer && _sameId(_reviewedOfferId, data?.proposedPlanId);
     final enabled = _canRespond && _error == null && reviewing && !expired;
     final reviewedOffer = reviewing && !expired ? data : null;
+    _reportRoomChangeOffer(roomChangeOffer);
+    if (roomChangeOffer) {
+      return _roomChangeOfferCard(data!, reviewing: reviewing, enabled: enabled);
+    }
     final beforeApproval = widget.currentPlan?.isProposed == true;
     final currentPlan = beforeApproval || widget.onRouteReviewed != null
         ? widget.currentPlan
@@ -487,19 +688,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
               )
             else if (expired)
               const Text('Đề xuất tối ưu đã hết hạn.'),
-            if (roomChangeOffer && !reviewing) ...[
-              Text(
-                data?.savedMinutes != null && data!.savedMinutes! > 0
-                    ? 'Bệnh viện đề xuất đổi phòng giúp tiết kiệm ${data.savedMinutes} phút. Bấm Tối ưu lộ trình để xem và áp dụng.'
-                    : 'Bệnh viện đề xuất đổi phòng phù hợp hơn. Bấm Tối ưu lộ trình để xem và áp dụng.',
-              ),
-              const SizedBox(height: 8),
-            ],
             if (reviewedOffer != null) ...[
-              if (roomChangeOffer)
-                const Text(
-                  'Bệnh viện đề xuất chuyển bạn sang phòng khác để làm sớm hơn. Bạn có thể chấp nhận hoặc giữ nguyên lộ trình.',
-                ),
               if (reviewedOffer.savedMinutes case final minutes?)
                 Text(
                   'Dự kiến tiết kiệm $minutes phút.',
@@ -600,6 +789,11 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       ),
     );
   }
+}
+
+class _RoomChange {
+  final String service, from, to;
+  const _RoomChange(this.service, this.from, this.to);
 }
 
 class _RouteStepsSection extends StatelessWidget {

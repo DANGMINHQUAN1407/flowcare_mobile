@@ -40,6 +40,28 @@ class _RouteScreenState extends State<RouteScreen> {
   (int, String, String)? _reviewedRoute;
   (int, int, String, DateTime?)? _billingKey;
   Future<Map<String, double>>? _billing;
+  // The optimization card keeps one state while it moves to the top of the
+  // screen for a hospital room-change offer and back again.
+  (String, GlobalKey)? _optimizationKey;
+  bool _roomChangeOfferOpen = false;
+
+  GlobalKey _optimizationKeyFor(String id) {
+    if (_optimizationKey?.$1 != id) {
+      _optimizationKey = (id, GlobalKey(debugLabel: id));
+      _roomChangeOfferOpen = false;
+    }
+    return _optimizationKey!.$2;
+  }
+
+  static String? _offerMessage(HomeProvider home, String offerId) => home
+      .notices
+      .where(
+        (notice) =>
+            notice.proposedPlanId?.toLowerCase() == offerId.toLowerCase() &&
+            notice.message.trim().isNotEmpty,
+      )
+      .firstOrNull
+      ?.message;
 
   Future<void> _refreshRoute(HomeProvider home) {
     setState(() => _billing = null);
@@ -231,6 +253,47 @@ class _RouteScreenState extends State<RouteScreen> {
       final encounterId = journey?.summary.encounterId;
       final session = PatientSessionService().version;
       final needsReview = _needsReview(paymentJourney, orders);
+      final optimizationCard =
+          journey != null &&
+              !journey.isFinalized &&
+              !PatientSessionService().isDemo &&
+              home.patientId != null
+          ? RouteOptimizationCard(
+              key: _optimizationKeyFor(
+                'optimize:${PatientSessionService().version}:${home.encounterSummary!.encounterId}',
+              ),
+              encounterId: home.encounterSummary!.encounterId,
+              patientId: home.patientId!,
+              currentPlan: optimizationPlan,
+              isStale: home.isJourneyStale,
+              allowOptimization: canReviewOffer,
+              refreshToken: home.lastUpdatedAt,
+              refreshVersion: home.offerSignalVersion + _routeRefreshVersion,
+              service: widget.optimizationService,
+              offerMessageFor: (offerId) => _offerMessage(home, offerId),
+              onRoomChangeOfferChanged: (open) {
+                if (mounted && _roomChangeOfferOpen != open) {
+                  setState(() => _roomChangeOfferOpen = open);
+                }
+              },
+              onRouteReviewed: proposal != null || orders.length < 2
+                  ? null
+                  : (planId) {
+                      if (mounted &&
+                          session == PatientSessionService().version) {
+                        setState(
+                          () => _reviewedRoute = (
+                            session,
+                            encounterId!,
+                            planId,
+                          ),
+                        );
+                      }
+                    },
+              onChanged: () => home.refreshJourney(includeFinalized: true),
+            )
+          : null;
+      final offerOnTop = optimizationCard != null && _roomChangeOfferOpen;
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
@@ -289,6 +352,10 @@ class _RouteScreenState extends State<RouteScreen> {
                 else if (journey == null)
                   _emptyState(home)
                 else ...[
+                  if (offerOnTop) ...[
+                    optimizationCard,
+                    const SizedBox(height: 16),
+                  ],
                   _syncStatus(home),
                   const SizedBox(height: 12),
                   _statusBanner(
@@ -315,40 +382,9 @@ class _RouteScreenState extends State<RouteScreen> {
                       ),
                     ),
                   ],
-                  if (!journey.isFinalized &&
-                      !PatientSessionService().isDemo &&
-                      home.patientId != null) ...[
+                  if (optimizationCard != null && !offerOnTop) ...[
                     const SizedBox(height: 16),
-                    RouteOptimizationCard(
-                      key: ValueKey(
-                        'optimize:${PatientSessionService().version}:${home.encounterSummary!.encounterId}',
-                      ),
-                      encounterId: home.encounterSummary!.encounterId,
-                      patientId: home.patientId!,
-                      currentPlan: optimizationPlan,
-                      isStale: home.isJourneyStale,
-                      allowOptimization: canReviewOffer,
-                      refreshToken: home.lastUpdatedAt,
-                      refreshVersion:
-                          home.offerSignalVersion + _routeRefreshVersion,
-                      service: widget.optimizationService,
-                      onRouteReviewed: proposal != null || orders.length < 2
-                          ? null
-                          : (planId) {
-                              if (mounted &&
-                                  session == PatientSessionService().version) {
-                                setState(
-                                  () => _reviewedRoute = (
-                                    session,
-                                    encounterId!,
-                                    planId,
-                                  ),
-                                );
-                              }
-                            },
-                      onChanged: () =>
-                          home.refreshJourney(includeFinalized: true),
-                    ),
+                    optimizationCard,
                   ],
                   if (encounterId != null &&
                       orders.isNotEmpty &&

@@ -580,6 +580,80 @@ void main() {
     },
   );
 
+  testWidgets(
+    'room-change offer shows its own frame with the notice text and old/new room',
+    (tester) async {
+      final fake = _RoomChangeFakeOptimization(
+        ParaclinicalPlanModel.fromJson({
+          'id': 'offer-reroute',
+          'encounterId': 'visit',
+          'status': 'Active',
+          'source': 'MedicalOrders',
+          'nextAfterPlan': '',
+          'steps': [],
+        }),
+      )
+        ..activePlanId = 'original'
+        ..proposalId = 'offer-reroute';
+      addTearDown(fake.close);
+      final reported = <bool>[];
+      const notice =
+          'Phòng hiện tại đang quá tải; đề nghị chuyển sang Phòng Monitor Tim Thai 04. Bạn có thể đồng ý chuyển phòng hoặc giữ nguyên lộ trình.';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RouteOptimizationCard(
+                encounterId: 'visit',
+                patientId: 'patient',
+                service: fake,
+                offerMessageFor: (id) => id == 'offer-reroute' ? notice : null,
+                onRoomChangeOfferChanged: reported.add,
+                currentPlan: ParaclinicalPlanModel.fromJson({
+                  'id': 'original',
+                  'encounterId': 'visit',
+                  'status': 'Active',
+                  'source': 'MedicalOrders',
+                  'nextAfterPlan': '',
+                  'steps': [
+                    {
+                      'id': 's-old',
+                      'medicalOrderId': 'mo-1',
+                      'serviceTypeName': 'Đo NST (monitor tim thai)',
+                      'assignedRoomName': 'Phòng Monitor Tim Thai 01',
+                      'stepOrder': 1,
+                      'status': 'Pending',
+                    },
+                  ],
+                }),
+                onChanged: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('room-change-offer')), findsOneWidget);
+      expect(find.text('Bệnh viện đề xuất đổi phòng'), findsOneWidget);
+      expect(find.text(notice), findsOneWidget);
+      expect(find.text('Phòng cũ: Phòng Monitor Tim Thai 01'), findsOneWidget);
+      expect(find.text('Phòng mới: Phòng Monitor Tim Thai 04'), findsOneWidget);
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Từ chối đề xuất'), findsOneWidget);
+      expect(reported, [true]);
+
+      await tester.tap(find.text('Chấp nhận đề xuất'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận chấp nhận'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('room-change-offer')), findsNothing);
+      expect(reported, [true, false]);
+    },
+  );
+
   group('room-change offer opened from a notification', () {
     ParaclinicalPlanModel acceptedEarlier() => ParaclinicalPlanModel.fromJson({
       'id': 'original',
