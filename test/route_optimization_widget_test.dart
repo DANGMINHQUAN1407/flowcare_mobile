@@ -488,7 +488,7 @@ void main() {
   );
 
   testWidgets(
-    'admin bottleneck room-change offer still shows Tối ưu lộ trình when already accepted, locked, or single step and replaces active route',
+    'admin bottleneck room-change offer shows accept directly when already accepted, locked, or single step and replaces active route',
     (tester) async {
       final replacementPlan = ParaclinicalPlanModel.fromJson({
         'id': 'offer-reroute',
@@ -556,19 +556,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
-      expect(
-        find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.text('Tối ưu lộ trình'));
-      await tester.pumpAndSettle();
+      // A room change is shown ready to answer: no extra "Tối ưu lộ trình" tap.
+      expect(find.text('Tối ưu lộ trình'), findsNothing);
+      expect(find.text('Dự kiến tiết kiệm 13 phút.'), findsOneWidget);
+      // The earlier accepted optimization (46 min) is not shown over the new offer.
+      expect(find.textContaining('46 phút'), findsNothing);
+      expect(find.textContaining('Bạn đã chấp nhận lộ trình'), findsNothing);
 
       // Room-change review uses eligibility instead of requestOptimization so it never hits ROUTE_ALREADY_ACCEPTED.
       expect(fake.requests, 0);
       expect(find.text('Lộ trình đề xuất'), findsOneWidget);
       expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Từ chối đề xuất'), findsOneWidget);
 
       await tester.tap(find.text('Chấp nhận đề xuất'));
       await tester.pumpAndSettle();
@@ -580,6 +579,84 @@ void main() {
       expect(find.text('Đã áp dụng lộ trình tối ưu.'), findsOneWidget);
     },
   );
+
+  group('room-change offer opened from a notification', () {
+    ParaclinicalPlanModel acceptedEarlier() => ParaclinicalPlanModel.fromJson({
+      'id': 'original',
+      'encounterId': 'visit',
+      'status': 'Active',
+      'source': 'MedicalOrders',
+      'nextAfterPlan': '',
+      'offer': {'status': 'Accepted', 'savedMinutes': 46},
+      'steps': [
+        {
+          'id': 's-old',
+          'medicalOrderId': 'mo-1',
+          'serviceTypeName': 'Đo NST (monitor tim thai)',
+          'assignedRoomName': 'Phòng Monitor Tim Thai 01',
+          'stepOrder': 1,
+          'status': 'Pending',
+        },
+      ],
+    });
+
+    Widget card(FakeOptimization fake, String requestedOfferId) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: RouteOptimizationCard(
+            encounterId: 'visit',
+            patientId: 'patient',
+            requestedOfferId: requestedOfferId,
+            service: fake,
+            currentPlan: acceptedEarlier(),
+            onChanged: () async {},
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('an older notification shows the newest open offer with accept', (
+      tester,
+    ) async {
+      final fake = _RoomChangeFakeOptimization(acceptedEarlier())
+        ..activePlanId = 'original'
+        ..proposalId = 'offer-newest';
+      addTearDown(fake.close);
+
+      await tester.pumpWidget(card(fake, 'offer-older'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Thông báo này đã cũ'), findsOneWidget);
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.textContaining('Bạn đã chấp nhận lộ trình'), findsNothing);
+
+      await tester.tap(find.text('Chấp nhận đề xuất'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận chấp nhận'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, 1);
+    });
+
+    testWidgets('a notification with no open offer says so, not "accepted"', (
+      tester,
+    ) async {
+      final fake = _RoomChangeFakeOptimization(acceptedEarlier())
+        ..activePlanId = 'original'
+        ..proposed = true; // nothing open any more
+      addTearDown(fake.close);
+
+      await tester.pumpWidget(card(fake, 'offer-older'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chấp nhận đề xuất'), findsNothing);
+      expect(find.textContaining('Bạn đã chấp nhận lộ trình'), findsNothing);
+      expect(find.textContaining('46 phút'), findsNothing);
+      expect(
+        find.textContaining('Đề xuất trong thông báo đã hết hiệu lực'),
+        findsOneWidget,
+      );
+    });
+  });
 
   testWidgets(
     'queues follow-up eligibility reload when refreshVersion changes during in-flight check',
@@ -641,11 +718,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fake.eligibilityCalls, 2);
-      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
-      expect(
-        find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
-        findsOneWidget,
-      );
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Dự kiến tiết kiệm 13 phút.'), findsOneWidget);
     },
   );
 
@@ -747,11 +821,8 @@ void main() {
 
       expect(home.offerSignalVersion, 1);
       expect(fakeOpt.eligibilityCalls, 2);
-      expect(find.text('Tối ưu lộ trình'), findsOneWidget);
-      expect(
-        find.textContaining('Bệnh viện đề xuất đổi phòng giúp tiết kiệm 13 phút'),
-        findsOneWidget,
-      );
+      expect(find.text('Chấp nhận đề xuất'), findsOneWidget);
+      expect(find.text('Dự kiến tiết kiệm 13 phút.'), findsOneWidget);
     },
   );
 }
