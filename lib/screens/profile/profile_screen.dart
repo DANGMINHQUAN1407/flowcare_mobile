@@ -158,28 +158,65 @@ class ProfileScreen extends StatelessWidget {
     PatientModel? patient,
     String phone,
   ) {
+    final name = patient?.fullName ?? PatientSessionService().userName;
+    final details = [
+      if (patient != null && phone.isNotEmpty) phone,
+      if (patient != null && patient.id.isNotEmpty)
+        'Mã BN ${patient.id.length >= 8 ? patient.id.substring(0, 8).toUpperCase() : patient.id.toUpperCase()}',
+      if (PatientSessionService().isDemo) 'Phiên chỉ xem',
+    ];
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            patient?.fullName ?? PatientSessionService().userName,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.primaryLight,
+                child: Text(
+                  name.trim().isEmpty
+                      ? '?'
+                      : name.trim().split(RegExp(r'\s+')).last[0].toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (details.isNotEmpty)
+                      Text(
+                        details.join(' · '),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            PatientSessionService().isDemo
-                ? 'Phiên chỉ xem'
-                : 'Tài khoản bệnh nhân đã đăng nhập',
-          ),
-          if (patient != null && phone.isNotEmpty) Text('SĐT: $phone'),
           if (profileProvider.isLoading)
             const Padding(
               padding: EdgeInsets.only(top: 12),

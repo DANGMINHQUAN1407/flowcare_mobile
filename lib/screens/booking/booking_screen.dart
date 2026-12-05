@@ -169,7 +169,9 @@ class _BookingScreenState extends State<BookingScreen> {
                   : Text(
                       number,
                       style: TextStyle(
-                        color: isActive ? Colors.white : AppColors.textSecondary,
+                        color: isActive
+                            ? Colors.white
+                            : AppColors.textSecondary,
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
@@ -184,7 +186,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
                 color: isActive
                     ? AppColors.primary
-                    : (isDone ? AppColors.textPrimary : AppColors.textSecondary),
+                    : (isDone
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary),
               ),
             ),
           ],
@@ -219,7 +223,9 @@ class _BookingScreenState extends State<BookingScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isFollowUpTitle ? 'Tái khám theo hẹn' : 'Đặt lịch khám trực tuyến',
+              isFollowUpTitle
+                  ? 'Tái khám theo hẹn'
+                  : 'Đặt lịch khám trực tuyến',
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -354,19 +360,12 @@ class _BookingScreenState extends State<BookingScreen> {
           const SizedBox(height: 14),
         ],
 
-        // Step 1: Thông tin người khám bệnh
+        _buildPatientInfoInputSection(bookingProvider),
+        const SizedBox(height: 16),
+
+        // Chọn phân nhóm chuyên khoa Sản - Phụ khoa
         _buildStepHeader(
           stepNumber: '1',
-          title: 'Thông tin người khám bệnh',
-          subtitle: 'Họ tên và số điện thoại để nhận mã phiếu khám',
-        ),
-        const SizedBox(height: 10),
-        _buildPatientInfoInputSection(bookingProvider),
-        const SizedBox(height: 18),
-
-        // Step 2: Chọn phân nhóm chuyên khoa Sản - Phụ khoa
-        _buildStepHeader(
-          stepNumber: '2',
           title: 'Chọn nhóm dịch vụ khám',
           subtitle: 'Phân loại theo nhu cầu chăm sóc mẹ & bé',
         ),
@@ -1035,7 +1034,8 @@ class _BookingScreenState extends State<BookingScreen> {
           width: double.infinity,
           height: 52,
           child: ElevatedButton(
-            onPressed: bookingProvider.canSubmit && !bookingProvider.isSubmitting
+            onPressed:
+                bookingProvider.canSubmit && !bookingProvider.isSubmitting
                 ? () async {
                     final success = await bookingProvider.submitBooking();
                     if (success && context.mounted) {
@@ -1513,29 +1513,37 @@ class _BookingScreenState extends State<BookingScreen> {
     final patient = bookingProvider.patient;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          const Text(
-            'Hồ sơ của tài khoản đang đăng nhập',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          const Icon(
+            Icons.person_outline_rounded,
+            size: 18,
+            color: AppColors.textSecondary,
           ),
-          const SizedBox(height: 8),
-          Text(patient?.fullName ?? 'Chưa tải được hồ sơ bệnh nhân'),
-          if (patient != null) ...[
-            const SizedBox(height: 4),
-            Text(patient.phone),
-          ],
-          const SizedBox(height: 8),
-          const Text(
-            'Lịch hẹn được tạo cho hồ sơ này. Đăng xuất nếu bạn cần dùng tài khoản khác.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(
+                    text: 'Đặt cho: ',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  TextSpan(
+                    text: patient == null
+                        ? 'Chưa tải được hồ sơ bệnh nhân'
+                        : '${patient.fullName} · ${patient.phone}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              style: const TextStyle(fontSize: 13),
+            ),
           ),
         ],
       ),

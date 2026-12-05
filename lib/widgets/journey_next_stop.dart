@@ -131,30 +131,44 @@ class JourneyNextStop extends StatelessWidget {
         Text(
           step.location.isEmpty ? 'Đang chờ phân phòng' : step.location,
           style: const TextStyle(
-            fontSize: 20,
+            fontSize: 19,
             fontWeight: FontWeight.w800,
             color: AppColors.primary,
-            height: 1.35,
+            height: 1.3,
           ),
         ),
         const SizedBox(height: 6),
         Text(step.title, style: const TextStyle(fontSize: 13, height: 1.4)),
-        if (step.queueNumber != null) ...[
+        if (step.queueNumber != null || ahead != null) ...[
           const SizedBox(height: 8),
-          Text(
-            'Số thứ tự: #${step.queueNumber}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (step.queueNumber != null)
+                Text(
+                  'Số thứ tự: #${step.queueNumber}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              if (ahead != null)
+                Text(
+                  ahead == 0
+                      ? 'Không còn lượt phía trước'
+                      : 'Còn $ahead lượt phía trước',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.secondary,
+                  ),
+                ),
+            ],
           ),
         ],
-        if (ahead != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            ahead == 0
-                ? 'Không còn lượt phía trước'
-                : 'Còn $ahead lượt phía trước',
-          ),
-        ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         if (step.isInProgress)
           const Text(
             'Bước này đang được thực hiện. Chờ nhân viên y tế hướng dẫn bước tiếp theo.',
@@ -216,26 +230,35 @@ class JourneyNextStop extends StatelessWidget {
     required double? minutes,
   }) => Container(
     key: key,
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.primary, size: 24),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        Row(
+          children: [
+            Icon(icon, color: AppColors.textSecondary, size: 14),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
           journeyMinutes(minutes),
           style: const TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w900,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
             color: AppColors.primary,
           ),
         ),

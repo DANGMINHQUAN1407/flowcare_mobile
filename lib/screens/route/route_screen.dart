@@ -282,11 +282,8 @@ class _RouteScreenState extends State<RouteScreen> {
                       if (mounted &&
                           session == PatientSessionService().version) {
                         setState(
-                          () => _reviewedRoute = (
-                            session,
-                            encounterId!,
-                            planId,
-                          ),
+                          () =>
+                              _reviewedRoute = (session, encounterId!, planId),
                         );
                       }
                     },
@@ -390,32 +387,32 @@ class _RouteScreenState extends State<RouteScreen> {
                       orders.isNotEmpty &&
                       widget.isVisible)
                     _paymentPanel(home, encounterId, orders, needsReview),
-                  if (journey.timing != null) ...[
-                    const SizedBox(height: 16),
-                    JourneyTimingSummary(
-                      timing: journey.timing!,
-                      historical: journey.isFinalized,
-                    ),
-                  ],
-                  const SizedBox(height: 22),
-                  Text(
-                    journey.isFinalized
-                        ? 'Hành trình khám đã hoàn tất'
-                        : 'Hành trình khám của bạn',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  const SizedBox(height: 20),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    spacing: 8,
+                    runSpacing: 2,
+                    children: [
+                      Text(
+                        journey.isFinalized
+                            ? 'Hành trình khám đã hoàn tất'
+                            : 'Hành trình khám của bạn',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '${journey.resolvedCount}/${journey.steps.length} bước đã xử lý',
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${journey.resolvedCount}/${journey.steps.length} bước đã xử lý',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(
@@ -429,7 +426,7 @@ class _RouteScreenState extends State<RouteScreen> {
                           : AppColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 16),
                   for (var i = 0; i < journey.steps.length; i++)
                     _stepTile(
                       journey.steps[i],
@@ -437,15 +434,13 @@ class _RouteScreenState extends State<RouteScreen> {
                       isLast: i == journey.steps.length - 1,
                       finalized: journey.isFinalized,
                     ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Tiến trình được cập nhật từ thao tác của bác sĩ và nhân viên tại các phòng khám.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                      height: 1.5,
+                  if (journey.timing != null) ...[
+                    const SizedBox(height: 16),
+                    JourneyTimingSummary(
+                      timing: journey.timing!,
+                      historical: journey.isFinalized,
                     ),
-                  ),
+                  ],
                 ],
                 const SizedBox(height: 24),
               ],
@@ -552,10 +547,10 @@ class _RouteScreenState extends State<RouteScreen> {
     final selected = home.encounterSummary?.encounterId;
     final exists = home.visits.any((v) => v.encounterId == selected);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(14, 6, 10, 0),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -619,31 +614,30 @@ class _RouteScreenState extends State<RouteScreen> {
       liveRegion: true,
       child: Container(
         key: const ValueKey('journey-sync-status'),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: stale ? AppColors.warningLight : AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  home.isJourneyOffline
-                      ? Icons.wifi_off_rounded
-                      : stale
-                      ? Icons.sync_problem_rounded
-                      : finalized
-                      ? Icons.history_rounded
-                      : Icons.sync_rounded,
-                  color: color,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
+            Icon(
+              home.isJourneyOffline
+                  ? Icons.wifi_off_rounded
+                  : stale
+                  ? Icons.sync_problem_rounded
+                  : finalized
+                  ? Icons.history_rounded
+                  : Icons.sync_rounded,
+              color: color,
+              size: 16,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                children: [
+                  Text(
                     title,
                     style: TextStyle(
                       fontSize: 12,
@@ -651,36 +645,19 @@ class _RouteScreenState extends State<RouteScreen> {
                       color: color,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Text(
-              home.lastUpdatedAt == null
-                  ? 'Chưa có lần cập nhật đầy đủ.'
-                  : '${stale ? 'Đang hiển thị dữ liệu cập nhật lúc' : 'Cập nhật lúc'} ${hospitalTime(home.lastUpdatedAt!, pattern: 'dd/MM HH:mm:ss')}',
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.5,
-                color: AppColors.textSecondary,
+                  Text(
+                    home.lastUpdatedAt == null
+                        ? 'Chưa có lần cập nhật đầy đủ.'
+                        : '${stale ? 'Đang hiển thị dữ liệu cập nhật lúc' : 'Cập nhật lúc'} ${hospitalTime(home.lastUpdatedAt!, pattern: 'dd/MM HH:mm:ss')}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.6,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (stale ||
-                (!finalized &&
-                    home.updatesEnabled &&
-                    !home.isRealtimeConnected)) ...[
-              const SizedBox(height: 4),
-              Text(
-                home.updatesEnabled && (!finalized || stale)
-                    ? 'Tự kiểm tra lại mỗi 20 giây. Bạn cũng có thể bấm cập nhật.'
-                    : 'Bấm cập nhật để thử kết nối lại.',
-                style: const TextStyle(
-                  fontSize: 11,
-                  height: 1.5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -718,10 +695,10 @@ class _RouteScreenState extends State<RouteScreen> {
         : current?.title ?? 'Nhân viên y tế sẽ hướng dẫn bước tiếp theo.';
     return Container(
       key: const ValueKey('journey-status-banner'),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(18),
+        color: accent.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: accent.withValues(alpha: 0.4)),
       ),
       child: Column(
@@ -733,14 +710,14 @@ class _RouteScreenState extends State<RouteScreen> {
               Icon(
                 finalized ? Icons.check_circle_rounded : Icons.route_rounded,
                 color: accent,
-                size: 28,
+                size: 22,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: accent,
                   ),
@@ -748,13 +725,8 @@ class _RouteScreenState extends State<RouteScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            journey.summary.patientName,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-          ),
           if (journey.summary.checkInTime != null) ...[
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
             Text(
               'Lượt khám ngày ${hospitalTime(journey.summary.checkInTime!, pattern: 'dd/MM/yyyy')}',
               style: const TextStyle(
@@ -810,37 +782,37 @@ class _RouteScreenState extends State<RouteScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 34,
+            width: 28,
             child: Column(
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 28,
+                  height: 28,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: color.withValues(alpha: 0.13),
                   ),
-                  child: Icon(icon, color: color, size: 21),
+                  child: Icon(icon, color: color, size: 16),
                 ),
                 if (!isLast)
                   Expanded(
                     child: Container(
                       width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      margin: const EdgeInsets.symmetric(vertical: 4),
                       color: AppColors.border,
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Container(
-              margin: EdgeInsets.only(bottom: isLast ? 0 : 16),
-              padding: const EdgeInsets.all(14),
+              margin: EdgeInsets.only(bottom: isLast ? 0 : 10),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: state == JourneyStepState.current
                       ? color
@@ -859,38 +831,66 @@ class _RouteScreenState extends State<RouteScreen> {
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      step.statusLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: color,
+                  const SizedBox(height: 6),
+                  // Status, room, queue number and time share one wrapped line.
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          step.statusLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (step.queueNumber != null && !finalized)
+                        Text(
+                          'Số thứ tự #${step.queueNumber}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                          ),
+                        ),
+                      if (step.completedAt != null)
+                        Text(
+                          hospitalTime(
+                            step.completedAt!,
+                            pattern: 'dd/MM HH:mm',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                   if (step.location.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 4),
                     Text(
                       step.location,
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
-                        height: 1.5,
+                        height: 1.4,
                       ),
                     ),
                   ],
                   if (step.timing != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 4),
                     JourneyStepTimingCard(
                       timing: step.timing!,
                       showPlanned:
@@ -900,27 +900,6 @@ class _RouteScreenState extends State<RouteScreen> {
                           !step.isInProgress && !step.isWaitingForResult,
                       showWaitBeforeService:
                           !step.isInProgress && !step.isWaitingForResult,
-                    ),
-                  ],
-                  if (step.queueNumber != null && !finalized) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Số thứ tự #${step.queueNumber}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: color,
-                      ),
-                    ),
-                  ],
-                  if (step.completedAt != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      hospitalTime(step.completedAt!, pattern: 'dd/MM HH:mm'),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
                     ),
                   ],
                   if (step.instruction?.isNotEmpty == true &&

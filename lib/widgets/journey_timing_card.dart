@@ -83,10 +83,12 @@ class JourneyStepTimingCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       if (showPlanned) ...[
-        if (showTravel) ...[
-          JourneyTravelHighlight(minutes: timing.travelMinutes, historical: true),
-          const SizedBox(height: 10),
-        ],
+        if (showTravel)
+          _row(
+            Icons.directions_walk_rounded,
+            'Di chuyển theo kế hoạch',
+            timing.travelMinutes,
+          ),
         if (showWaitBeforeService)
           _row(
             Icons.hourglass_empty_rounded,
@@ -201,10 +203,10 @@ class JourneyTimingSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       border: Border.all(color: AppColors.border),
     ),
     child: Column(
@@ -237,8 +239,8 @@ class JourneyTimingSummary extends StatelessWidget {
                   Text(
                     journeyMinutes(timing.travelMinutes),
                     style: const TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.primary,
                     ),
                   ),
