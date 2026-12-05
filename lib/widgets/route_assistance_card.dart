@@ -200,7 +200,7 @@ class _RouteAssistanceCardState extends State<RouteAssistanceCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(

@@ -34,7 +34,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
       height: MediaQuery.of(context).size.height * 0.88,
       decoration: const BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
       child: Column(
         children: [
@@ -97,7 +97,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
                       icon: const Icon(Icons.calendar_month_rounded, size: 18),
@@ -135,7 +135,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isCurrent ? AppColors.primaryLight.withValues(alpha: 0.4) : AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(7),
                         border: Border.all(
                           color: isCurrent
                               ? AppColors.primary
@@ -152,7 +152,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
                               color: isCurrent
                                   ? AppColors.primary
                                   : (isPassed ? AppColors.successLight : Colors.grey.shade100),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               'T.${m.week}',
@@ -187,7 +187,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
                                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                         decoration: BoxDecoration(
                                           color: AppColors.maternityPinkLight,
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(2),
                                         ),
                                         child: const Text(
                                           'Mốc vàng',
@@ -206,7 +206,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(3),
                                     border: Border.all(color: Colors.grey.shade200),
                                   ),
                                   child: Row(
@@ -238,7 +238,7 @@ class PregnancyTrackerSheet extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.emergencyLight,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(7),
                       border: Border.all(color: AppColors.emergency.withValues(alpha: 0.3)),
                     ),
                     child: const Column(

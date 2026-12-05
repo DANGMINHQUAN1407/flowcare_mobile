@@ -67,7 +67,7 @@ class AppointmentCancelButton extends StatelessWidget {
             side: BorderSide(color: Theme.of(context).colorScheme.error),
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
             ),
           ),
           icon: const Icon(Icons.event_busy_outlined, size: 18),

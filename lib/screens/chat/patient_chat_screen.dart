@@ -130,7 +130,7 @@ class _PatientChatScreenState extends State<PatientChatScreen> {
                       color: item.isPatient
                           ? AppColors.primaryLight
                           : AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

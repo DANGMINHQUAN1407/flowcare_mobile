@@ -33,7 +33,7 @@ Future<void> showPatientNotifications(
     isScrollControlled: true,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
     builder: (sheetContext) => ChangeNotifierProvider<HomeProvider>.value(
       value: home,
@@ -302,7 +302,7 @@ Widget _buildEmptyReminderCard() {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.grey.shade50,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: Colors.grey.shade200),
     ),
     child: const Row(
@@ -339,7 +339,7 @@ Widget _buildFollowUpSection(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(10),
       boxShadow: [
         BoxShadow(
           color: const Color(0xFF6B46C1).withValues(alpha: 0.25),
@@ -382,7 +382,7 @@ Widget _buildFollowUpSection(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: Colors.amber.shade400,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
               ),
               child: const Text(
                 'Cần đặt lịch',
@@ -436,7 +436,7 @@ Widget _buildFollowUpSection(
               foregroundColor: const Color(0xFF6B46C1),
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
               ),
               elevation: 0,
             ),
@@ -478,7 +478,7 @@ Widget _buildAppointmentSection(AppointmentModel appointment) {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
     ),
     child: Row(
@@ -487,7 +487,7 @@ Widget _buildAppointmentSection(AppointmentModel appointment) {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: const Icon(
             Icons.event_available_rounded,
@@ -523,7 +523,7 @@ Widget _buildAppointmentSection(AppointmentModel appointment) {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: Colors.green.shade100,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
           ),
           child: const Text(
             'Đã xác nhận',
@@ -560,7 +560,7 @@ Widget _buildReminderActions(
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
           ),
           side: const BorderSide(color: AppColors.primary),
         ),

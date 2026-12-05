@@ -414,7 +414,7 @@ class _RouteScreenState extends State<RouteScreen> {
                   ),
                   const SizedBox(height: 8),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
                       value: journey.steps.isEmpty
                           ? 0
@@ -550,7 +550,7 @@ class _RouteScreenState extends State<RouteScreen> {
       padding: const EdgeInsets.fromLTRB(14, 6, 10, 0),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -617,7 +617,7 @@ class _RouteScreenState extends State<RouteScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: stale ? AppColors.warningLight : AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(5),
         ),
         child: Row(
           children: [
@@ -698,7 +698,7 @@ class _RouteScreenState extends State<RouteScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: accent.withValues(alpha: 0.4)),
       ),
       child: Column(
@@ -812,7 +812,7 @@ class _RouteScreenState extends State<RouteScreen> {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: state == JourneyStepState.current
                       ? color
@@ -845,7 +845,7 @@ class _RouteScreenState extends State<RouteScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(3),
                         ),
                         child: Text(
                           step.statusLabel,
@@ -926,7 +926,7 @@ class _RouteScreenState extends State<RouteScreen> {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.warningLight,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -233,7 +233,7 @@ class JourneyNextStop extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(5),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -76,7 +76,7 @@ class HomePlaceholderScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   color: AppColors.secondaryLight,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: AppColors.secondary.withValues(alpha: 0.2)),
                 ),
                 child: const Row(

@@ -25,7 +25,7 @@ class JourneyTravelHighlight extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.primaryLight,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,7 +206,7 @@ class JourneyTimingSummary extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(7),
       border: Border.all(color: AppColors.border),
     ),
     child: Column(

@@ -444,7 +444,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
       decoration: BoxDecoration(
         color: AppColors.warningLight,
         border: Border.all(color: AppColors.warning, width: 1.5),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -484,7 +484,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -821,7 +821,7 @@ class _RouteStepsSection extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: plan.steps.isEmpty
           ? ListTile(

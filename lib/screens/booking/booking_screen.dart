@@ -114,7 +114,7 @@ class _BookingScreenState extends State<BookingScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border.withValues(alpha: 0.8)),
         boxShadow: [
           BoxShadow(
@@ -147,7 +147,7 @@ class _BookingScreenState extends State<BookingScreen> {
           setState(() => _currentStep = stepIndex);
         }
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
@@ -411,7 +411,7 @@ class _BookingScreenState extends State<BookingScreen> {
               foregroundColor: Colors.white,
               elevation: 2,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(7),
               ),
             ),
             icon: const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -470,7 +470,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     side: const BorderSide(color: AppColors.border),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                   ),
                   child: const FittedBox(
@@ -518,7 +518,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     elevation: 2,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                   ),
                   child: const FittedBox(
@@ -577,7 +577,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.emergencyLight,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: AppColors.emergency.withValues(alpha: 0.3),
               ),
@@ -618,7 +618,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     side: const BorderSide(color: AppColors.border),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                   ),
                   child: const FittedBox(
@@ -685,7 +685,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     elevation: 2,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                   ),
                   child: FittedBox(
@@ -738,7 +738,7 @@ class _BookingScreenState extends State<BookingScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(7),
         border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
@@ -759,7 +759,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   bookingProvider.clearFollowUp();
                 }
               },
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   vertical: 10,
@@ -769,7 +769,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   color: !bookingProvider.isFollowUp
                       ? AppColors.primary
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -815,7 +815,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   );
                 }
               },
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   vertical: 10,
@@ -825,7 +825,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   color: bookingProvider.isFollowUp
                       ? const Color(0xFF0077C8)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -865,7 +865,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             color: bookingProvider.isFollowUp
                                 ? Colors.white
                                 : AppColors.secondary,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(5),
                           ),
                           child: Text(
                             '${pendingOrders.length}',
@@ -921,7 +921,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               border: Border.all(color: Colors.amber.shade200),
             ),
             child: Row(
@@ -953,7 +953,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(6),
               border: Border.all(color: Colors.amber.shade300),
             ),
             child: Row(
@@ -1002,7 +1002,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.emergencyLight,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: AppColors.emergency.withValues(alpha: 0.3),
               ),
@@ -1072,7 +1072,7 @@ class _BookingScreenState extends State<BookingScreen> {
               foregroundColor: Colors.white,
               elevation: 2,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(7),
               ),
             ),
             child: FittedBox(
@@ -1135,7 +1135,7 @@ class _BookingScreenState extends State<BookingScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFEBF5FF),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: const Color(0xFF0077C8).withValues(alpha: 0.3),
         ),
@@ -1156,7 +1156,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0077C8),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 child: const Icon(
                   Icons.sync_rounded,
@@ -1197,7 +1197,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(3),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: const Text(
@@ -1289,7 +1289,7 @@ class _BookingScreenState extends State<BookingScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(4),
                 border: Border.all(
                   color: const Color(0xFF0077C8).withValues(alpha: 0.2),
                 ),
@@ -1327,7 +1327,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: AppColors.secondary.withValues(alpha: 0.25),
                   ),
@@ -1516,7 +1516,7 @@ class _BookingScreenState extends State<BookingScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         children: [
@@ -1580,13 +1580,13 @@ class _BookingScreenState extends State<BookingScreen> {
           child: InkWell(
             onTap: () =>
                 bookingProvider.setSelectedCategory(cat['id'] as String),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 3),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
               decoration: BoxDecoration(
                 color: isSelected ? bgColor : AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: isSelected ? color : AppColors.border,
                   width: isSelected ? 1.5 : 1,
@@ -1625,7 +1625,7 @@ class _BookingScreenState extends State<BookingScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: AppColors.border),
         ),
         child: const Text(
@@ -1643,12 +1643,12 @@ class _BookingScreenState extends State<BookingScreen> {
           padding: const EdgeInsets.only(bottom: 8.0),
           child: InkWell(
             onTap: () => bookingProvider.selectService(service),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.primaryLight : AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: isSelected ? AppColors.primary : AppColors.border,
                   width: isSelected ? 1.5 : 1,
@@ -1734,7 +1734,7 @@ class _BookingScreenState extends State<BookingScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1766,7 +1766,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
                 backgroundColor: AppColors.primaryLight,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 side: BorderSide(
                   color: AppColors.primary.withValues(alpha: 0.2),
@@ -1797,11 +1797,11 @@ class _BookingScreenState extends State<BookingScreen> {
                 color: AppColors.textTertiary,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(5),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(5),
                 borderSide: const BorderSide(
                   color: AppColors.primary,
                   width: 1.5,
@@ -1818,7 +1818,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: const Color(0xFFF0FDF4),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               border: Border.all(color: const Color(0xFFBBF7D0)),
             ),
             child: const Row(
@@ -1877,13 +1877,13 @@ class _BookingScreenState extends State<BookingScreen> {
 
               return InkWell(
                 onTap: () => bookingProvider.selectDate(date),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 child: Container(
                   width: 62,
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     color: isSelected ? AppColors.primary : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: isSelected ? AppColors.primary : AppColors.border,
                     ),
@@ -1940,7 +1940,7 @@ class _BookingScreenState extends State<BookingScreen> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           border: Border.all(color: AppColors.border),
         ),
         child: const Column(
@@ -1966,7 +1966,7 @@ class _BookingScreenState extends State<BookingScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.emergencyLight,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           border: Border.all(color: AppColors.emergency.withValues(alpha: 0.2)),
         ),
         child: Column(
@@ -1992,7 +1992,7 @@ class _BookingScreenState extends State<BookingScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(7),
           border: Border.all(color: AppColors.border),
         ),
         child: const Center(
@@ -2019,7 +2019,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               border: Border.all(color: Colors.amber.shade300),
             ),
             child: Row(
@@ -2055,7 +2055,7 @@ class _BookingScreenState extends State<BookingScreen> {
               onTap: isAvailable
                   ? () => bookingProvider.selectSlot(slot)
                   : null,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -2067,7 +2067,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       : (!isAvailable
                             ? Colors.grey.shade100
                             : AppColors.surface),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.primary
@@ -2133,7 +2133,7 @@ class _BookingScreenState extends State<BookingScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -2271,7 +2271,7 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.border),
             ),
             child: Column(
@@ -2330,7 +2330,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
               child: const Text(
@@ -2355,7 +2355,7 @@ class _BookingScreenState extends State<BookingScreen> {
               },
               style: OutlinedButton.styleFrom(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
               child: const Text(

@@ -153,10 +153,10 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Material(
             color: AppColors.maternityPinkLight,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             child: InkWell(
               key: const ValueKey('home-pregnancy'),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
               onTap: () => onNavigateToTab?.call(4),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -246,7 +246,7 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: color ?? AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: border ?? AppColors.border),
         ),
         child: child,
@@ -266,7 +266,7 @@ class HomeScreen extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(3),
     ),
     child: Text(
       text,
@@ -409,7 +409,7 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       value: done / total,
                       minHeight: 6,
@@ -451,7 +451,7 @@ class HomeScreen extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: accent,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(5),
                 ),
               ),
               child: const Text(
@@ -488,7 +488,7 @@ class HomeScreen extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
     decoration: BoxDecoration(
       color: AppColors.surfaceVariant,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(5),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -726,7 +726,7 @@ class HomeScreen extends StatelessWidget {
   Widget _group(List<Widget> rows) => Container(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(7),
       border: Border.all(color: AppColors.border),
     ),
     clipBehavior: Clip.antiAlias,
@@ -759,7 +759,7 @@ class HomeScreen extends StatelessWidget {
               height: 30,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Icon(icon, color: color, size: 18),
             ),
