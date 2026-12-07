@@ -1188,28 +1188,6 @@ class _BookingScreenState extends State<BookingScreen> {
                   ],
                 ),
               ),
-              InkWell(
-                onTap: () => bookingProvider.clearFollowUp(),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(3),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const Text(
-                    'Đổi sang khám mới',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
           const Divider(height: 20),
