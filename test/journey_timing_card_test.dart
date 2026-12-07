@@ -26,9 +26,17 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
   });
-  testWidgets('published result hides planned times and keeps actual times', (
-    tester,
-  ) async {
+  testWidgets('actual recorded times are never shown', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: JourneyStepTimingCard(timing: timing)),
+      ),
+    );
+    expect(find.text('Thời gian thực tế đã ghi nhận'), findsNothing);
+    expect(find.text('Thực hiện thực tế'), findsNothing);
+    expect(find.text('2 phút'), findsNothing);
+  });
+  testWidgets('published result hides planned times', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -38,9 +46,5 @@ void main() {
     );
     expect(find.byType(JourneyTravelHighlight), findsNothing);
     expect(find.textContaining('theo kế hoạch'), findsNothing);
-    await tester.tap(find.text('Thời gian thực tế đã ghi nhận'));
-    await tester.pumpAndSettle();
-    expect(find.text('Thực hiện thực tế'), findsOneWidget);
-    expect(find.text('2 phút'), findsOneWidget);
   });
 }

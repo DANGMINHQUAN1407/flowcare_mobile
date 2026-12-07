@@ -106,53 +106,6 @@ class JourneyStepTimingCard extends StatelessWidget {
           timing.resultWaitMinutes,
         ),
       ],
-      if (timing.elapsedBeforeStartMinutes != null ||
-          timing.actualServiceMinutes != null ||
-          timing.actualResultWaitMinutes != null)
-        Material(
-          type: MaterialType.transparency,
-          child: ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: EdgeInsets.zero,
-            visualDensity: VisualDensity.compact,
-            title: const Text(
-              'Thời gian thực tế đã ghi nhận',
-              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-            ),
-            children: [
-              if (timing.elapsedBeforeStartMinutes != null)
-                _row(
-                  Icons.schedule_rounded,
-                  'Từ xếp hàng đến bắt đầu',
-                  timing.elapsedBeforeStartMinutes,
-                ),
-              if (timing.actualServiceMinutes != null)
-                _row(
-                  Icons.medical_services_outlined,
-                  'Thực hiện thực tế',
-                  timing.actualServiceMinutes,
-                ),
-              if (timing.actualResultWaitMinutes != null)
-                _row(
-                  Icons.science_outlined,
-                  'Chờ kết quả thực tế',
-                  timing.actualResultWaitMinutes,
-                ),
-              if (timing.elapsedBeforeStartMinutes != null)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    'Khoảng từ xếp hàng đến bắt đầu gồm cả thời gian di chuyển.',
-                    style: TextStyle(
-                      fontSize: 10,
-                      height: 1.4,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
     ],
   );
 
