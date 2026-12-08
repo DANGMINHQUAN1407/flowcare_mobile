@@ -372,94 +372,96 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _stat(
-                  'Số thứ tự',
-                  ticket == null || ticket.isEmpty ? '—' : '#$ticket',
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _stat('Trước bạn', ahead == null ? '—' : '$ahead lượt'),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _stat(
-                  'Chờ khoảng',
-                  wait == null ? '—' : journeyMinutes(wait),
-                ),
-              ),
-            ],
-          ),
-          if (total > 0) ...[
+          if (!emergency) ...[
             const SizedBox(height: 14),
             Row(
               children: [
-                Text(
-                  'Tiến độ: $done/$total bước',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                Expanded(
+                  child: _stat(
+                    'Số thứ tự',
+                    ticket == null || ticket.isEmpty ? '—' : '#$ticket',
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: done / total,
-                      minHeight: 6,
-                      backgroundColor: AppColors.border,
-                      color: accent,
-                    ),
+                  child: _stat('Trước bạn', ahead == null ? '—' : '$ahead lượt'),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _stat(
+                    'Chờ khoảng',
+                    wait == null ? '—' : journeyMinutes(wait),
                   ),
                 ),
               ],
             ),
-          ],
-          if (stale) ...[
-            const SizedBox(height: 10),
-            const Text(
-              'Dữ liệu chưa cập nhật được. Kéo xuống để tải lại.',
-              style: TextStyle(fontSize: 12, color: AppColors.warning),
-            ),
-          ],
-          if (!stale && journey?.shouldReturnToConsultation == true) ...[
-            const SizedBox(height: 12),
-            ReturnToConsultationBanner(summary: encounter),
-          ] else if (encounter.preExamOrders.isNotEmpty && step == null) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Có ${encounter.preExamOrders.length} chỉ định cận lâm sàng trước khám',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.secondary,
+            if (total > 0) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Text(
+                    'Tiến độ: $done/$total bước',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: done / total,
+                        minHeight: 6,
+                        backgroundColor: AppColors.border,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: FilledButton(
-              onPressed: () => onNavigateToTab?.call(2),
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+            ],
+            if (stale) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Dữ liệu chưa cập nhật được. Kéo xuống để tải lại.',
+                style: TextStyle(fontSize: 12, color: AppColors.warning),
+              ),
+            ],
+            if (!stale && journey?.shouldReturnToConsultation == true) ...[
+              const SizedBox(height: 12),
+              ReturnToConsultationBanner(summary: encounter),
+            ] else if (encounter.preExamOrders.isNotEmpty && step == null) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Có ${encounter.preExamOrders.length} chỉ định cận lâm sàng trước khám',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.secondary,
                 ),
               ),
-              child: const Text(
-                'Xem lộ trình chi tiết',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: FilledButton(
+                onPressed: () => onNavigateToTab?.call(2),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                child: const Text(
+                  'Xem lộ trình chi tiết',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
-          ),
+          ],
           if (encounter.doctorName?.trim().isNotEmpty == true ||
               encounter.departmentName?.trim().isNotEmpty == true) ...[
             const SizedBox(height: 10),
