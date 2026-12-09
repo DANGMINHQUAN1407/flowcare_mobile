@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:flowcare_mobile/main.dart';
 import 'package:flowcare_mobile/core/network/api_client.dart';
+import 'package:flowcare_mobile/models/encounter_summary_model.dart';
 import 'package:flowcare_mobile/providers/auth_provider.dart';
 import 'package:flowcare_mobile/providers/home_provider.dart';
 import 'package:flowcare_mobile/screens/auth/login_screen.dart';
@@ -299,4 +300,91 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets(
+    'emergency escalation shows only the emergency notice and prunes step notices',
+    (tester) async {
+      ApiClient.setAuthToken('token');
+      const emergencyText =
+          'Lượt khám của bạn đã được chuyển sang cấp cứu. Vui lòng làm theo hướng dẫn trực tiếp của nhân viên y tế.';
+
+      final encounters = _EmergencyCapableEncounters()
+        ..summary = EncounterSummaryModel(
+          encounterId: 'patient',
+          patientName: 'Bệnh nhân kiểm thử',
+          encounterStatus: 'InProgress',
+          isEmergency: false,
+          queueStatus: 'InProgress',
+          roomName: 'Phòng Khám Sản 05',
+          doctorName: 'Võ Thị Kim Loan',
+          queueNumber: 17,
+          checkInTime: DateTime.parse('2026-12-09T00:46:00+07:00'),
+          nursingIntake: NursingIntakeProgressModel(
+            vitalSignsRecordedAt: DateTime.parse('2026-12-09T15:00:00+07:00'),
+          ),
+        )
+        ..plan = null;
+      final realtime = FakeRealtime();
+      final home = fakeHome(encounters: encounters, realtime: realtime);
+      addTearDown(home.dispose);
+      await home.loadHomeData();
+      home.startUpdates();
+
+      // Simulate earlier journey-change notices before escalation.
+      encounters.summary = EncounterSummaryModel(
+        encounterId: 'patient',
+        patientName: 'Bệnh nhân kiểm thử',
+        encounterStatus: 'InProgress',
+        isEmergency: false,
+        queueStatus: 'Called',
+        roomName: 'Phòng Khám Sản 05',
+        doctorName: 'Võ Thị Kim Loan',
+        queueNumber: 17,
+        checkInTime: DateTime.parse('2026-12-09T00:46:00+07:00'),
+        nursingIntake: NursingIntakeProgressModel(
+          vitalSignsRecordedAt: DateTime.parse('2026-12-09T15:00:00+07:00'),
+        ),
+      );
+      await home.refreshJourney();
+      expect(home.notices, isNotEmpty);
+
+      // Staff escalates to emergency: queue ticket becomes Skipped, isEmergency = true,
+      // server sends EmergencyEscalated notification and inbox also contains it.
+      encounters.summary = EncounterSummaryModel(
+        encounterId: 'patient',
+        patientName: 'Bệnh nhân kiểm thử',
+        encounterStatus: 'InProgress',
+        isEmergency: true,
+        queueStatus: 'Skipped',
+        roomName: 'Phòng Khám Sản 05',
+        doctorName: 'Võ Thị Kim Loan',
+        queueNumber: 17,
+        checkInTime: DateTime.parse('2026-12-09T00:46:00+07:00'),
+        nursingIntake: NursingIntakeProgressModel(
+          vitalSignsRecordedAt: DateTime.parse('2026-12-09T15:00:00+07:00'),
+        ),
+      );
+      realtime.callback?.call('NotificationReceived', {
+        'id': 'notif-emergency',
+        'encounterId': 'patient',
+        'type': 'EmergencyEscalated',
+        'title': 'Chuyển cấp cứu',
+        'message': emergencyText,
+        'isRead': false,
+        'createdAt': '2026-12-09T15:02:33+07:00',
+      });
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(home.notices, hasLength(1));
+      expect(home.notices.single.message, emergencyText);
+      home.stopUpdates();
+    },
+  );
+}
+
+class _EmergencyCapableEncounters extends FakeEncounters {
+  @override
+  Future<EncounterSummaryModel?> getEncounterStatusSummary(
+    String encounterId,
+  ) async => summary;
 }

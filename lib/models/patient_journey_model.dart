@@ -129,6 +129,9 @@ class PatientJourney {
     bool hasVerifiedPlan = true,
   }) {
     final finalized = summary.isFinalized;
+    if (summary.isEmergency && !finalized) {
+      return PatientJourney._(summary, null, const [], null, false);
+    }
     final timing = plan == null ? null : JourneyTiming.fromPlan(plan);
     final queue = summary.queueStatus?.toLowerCase() ?? '';
     final checkedIn =

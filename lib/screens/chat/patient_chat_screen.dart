@@ -158,15 +158,6 @@ class _PatientChatScreenState extends State<PatientChatScreen> {
                               ].join('\n'),
                             ),
                           ),
-                        for (final source
-                            in item.reply?.sources ?? <Map<String, dynamic>>[])
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              'Nguồn: ${source['doc'] ?? ''}\n${source['snippet'] ?? ''}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
                         if (item.reply?.emergency == true)
                           TextButton.icon(
                             onPressed: _dial,

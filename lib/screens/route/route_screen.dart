@@ -252,10 +252,13 @@ class _RouteScreenState extends State<RouteScreen> {
                 2;
       final encounterId = journey?.summary.encounterId;
       final session = PatientSessionService().version;
+      final isEmergency =
+          journey != null && journey.summary.isEmergency && !journey.isFinalized;
       final needsReview = _needsReview(paymentJourney, orders);
       final optimizationCard =
           journey != null &&
               !journey.isFinalized &&
+              !isEmergency &&
               !PatientSessionService().isDemo &&
               home.patientId != null
           ? RouteOptimizationCard(
@@ -360,86 +363,88 @@ class _RouteScreenState extends State<RouteScreen> {
                     isStale: home.isJourneyStale,
                     hasSnapshot: home.lastUpdatedAt != null,
                   ),
-                  if (roomTransfer != null) ...[
-                    const SizedBox(height: 12),
-                    ListTile(
-                      tileColor: AppColors.primaryLight,
-                      leading: const Icon(Icons.swap_horiz_rounded),
-                      title: Text(roomTransfer),
-                    ),
-                  ],
-                  if (journey.plan?.followsOriginalOrder == true) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Lộ trình hiện tại theo thứ tự bác sĩ chỉ định.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: AppColors.textSecondary,
+                  if (!isEmergency) ...[
+                    if (roomTransfer != null) ...[
+                      const SizedBox(height: 12),
+                      ListTile(
+                        tileColor: AppColors.primaryLight,
+                        leading: const Icon(Icons.swap_horiz_rounded),
+                        title: Text(roomTransfer),
                       ),
-                    ),
-                  ],
-                  if (optimizationCard != null && !offerOnTop) ...[
-                    const SizedBox(height: 16),
-                    optimizationCard,
-                  ],
-                  if (encounterId != null &&
-                      orders.isNotEmpty &&
-                      widget.isVisible)
-                    _paymentPanel(home, encounterId, orders, needsReview),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    spacing: 8,
-                    runSpacing: 2,
-                    children: [
-                      Text(
-                        journey.isFinalized
-                            ? 'Hành trình khám đã hoàn tất'
-                            : 'Hành trình khám của bạn',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        '${journey.resolvedCount}/${journey.steps.length} bước đã xử lý',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                    ],
+                    if (journey.plan?.followsOriginalOrder == true) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Lộ trình hiện tại theo thứ tự bác sĩ chỉ định.',
+                        style: TextStyle(
                           fontSize: 12,
+                          height: 1.5,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: journey.steps.isEmpty
-                          ? 0
-                          : journey.resolvedCount / journey.steps.length,
-                      minHeight: 6,
-                      backgroundColor: AppColors.border,
-                      color: journey.isFinalized
-                          ? AppColors.success
-                          : AppColors.primary,
+                    if (optimizationCard != null && !offerOnTop) ...[
+                      const SizedBox(height: 16),
+                      optimizationCard,
+                    ],
+                    if (encounterId != null &&
+                        orders.isNotEmpty &&
+                        widget.isVisible)
+                      _paymentPanel(home, encounterId, orders, needsReview),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          journey.isFinalized
+                              ? 'Hành trình khám đã hoàn tất'
+                              : 'Hành trình khám của bạn',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '${journey.resolvedCount}/${journey.steps.length} bước đã xử lý',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  for (var i = 0; i < journey.steps.length; i++)
-                    _stepTile(
-                      journey.steps[i],
-                      i,
-                      isLast: i == journey.steps.length - 1,
-                      finalized: journey.isFinalized,
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: journey.steps.isEmpty
+                            ? 0
+                            : journey.resolvedCount / journey.steps.length,
+                        minHeight: 6,
+                        backgroundColor: AppColors.border,
+                        color: journey.isFinalized
+                            ? AppColors.success
+                            : AppColors.primary,
+                      ),
                     ),
-                  if (journey.timing != null) ...[
                     const SizedBox(height: 16),
-                    JourneyTimingSummary(
-                      timing: journey.timing!,
-                      historical: journey.isFinalized,
-                    ),
+                    for (var i = 0; i < journey.steps.length; i++)
+                      _stepTile(
+                        journey.steps[i],
+                        i,
+                        isLast: i == journey.steps.length - 1,
+                        finalized: journey.isFinalized,
+                      ),
+                    if (journey.timing != null) ...[
+                      const SizedBox(height: 16),
+                      JourneyTimingSummary(
+                        timing: journey.timing!,
+                        historical: journey.isFinalized,
+                      ),
+                    ],
                   ],
                 ],
                 const SizedBox(height: 24),

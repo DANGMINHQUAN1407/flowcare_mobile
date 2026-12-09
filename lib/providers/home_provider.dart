@@ -30,7 +30,7 @@ import '../services/queue_service.dart';
 class JourneyNotice {
   final String key;
   final String message;
-  final String? encounterId, proposedPlanId, serverId;
+  final String? encounterId, proposedPlanId, serverId, type;
   final DateTime createdAt;
   bool isRead;
   JourneyNotice(
@@ -39,6 +39,7 @@ class JourneyNotice {
     this.encounterId,
     this.proposedPlanId,
     this.serverId,
+    this.type,
     DateTime? createdAt,
     this.isRead = false,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -98,6 +99,7 @@ class HomeProvider extends ChangeNotifier {
   FollowUpOrderModel? _latestFollowUpOrder;
   List<PatientVisitModel> _visits = [];
   final List<JourneyNotice> _notices = [];
+  final Set<String> _emergencyEncounterIds = {};
   Future<void>? _inboxLoad;
   String? _inboxError;
   final Set<String> _readingNotices = {};
@@ -424,6 +426,10 @@ class HomeProvider extends ChangeNotifier {
       // make old room assignments look newly synchronized.
       _encounterSummary = summary;
       _sessionService.setActiveEncounterId(summary.encounterId);
+      if (summary.isEmergency) {
+        _emergencyEncounterIds.add(summary.encounterId);
+        _pruneNonEmergencyNoticesFor(summary.encounterId);
+      }
       _paraclinicalPlan = plan;
       _journeyQueueStatus = queueStatus;
       _queueTicket = result[1] as QueueTicketModel?;
@@ -432,6 +438,10 @@ class HomeProvider extends ChangeNotifier {
       if (!sameVisit) {
         _encounterSummary = summary;
         _sessionService.setActiveEncounterId(summary.encounterId);
+        if (summary.isEmergency) {
+          _emergencyEncounterIds.add(summary.encounterId);
+          _pruneNonEmergencyNoticesFor(summary.encounterId);
+        }
         _paraclinicalPlan = null;
         _journeyQueueStatus = null;
         _queueTicket = null;
@@ -448,7 +458,9 @@ class HomeProvider extends ChangeNotifier {
     if (announce && sameVisit && previous != null) {
       _announceChanges(previous, journey!);
     }
-    if (_updatesEnabled) unawaited(_loadPaymentNotices(summary.encounterId));
+    if (_updatesEnabled && !summary.isEmergency) {
+      unawaited(_loadPaymentNotices(summary.encounterId));
+    }
   }
 
   void _markJourneyFailure(Object error) {
@@ -628,11 +640,38 @@ class HomeProvider extends ChangeNotifier {
   String _roomTransferKey(PatientJourney journey, ParaclinicalStepModel step) =>
       'route-room:${journey.summary.encounterId}:${journey.plan!.id}:${step.id}:${step.assignedRoomId}:';
 
+  static bool _isEmergencyNoticePayload(String? type, String message) =>
+      type == 'EmergencyEscalated' || message.contains('chuyển sang cấp cứu');
+
+  static bool _isEmergencyNotice(JourneyNotice notice) =>
+      _isEmergencyNoticePayload(notice.type, notice.message);
+
+  static bool _belongsToEncounter(JourneyNotice notice, String encounterId) =>
+      notice.encounterId == encounterId ||
+      notice.key.startsWith('$encounterId:') ||
+      notice.key.startsWith('route-offer:$encounterId:') ||
+      notice.key.startsWith('payment:$encounterId:') ||
+      notice.key.startsWith('route-room:$encounterId:');
+
+  void _pruneNonEmergencyNoticesFor(String encounterId) {
+    _notices.removeWhere(
+      (notice) =>
+          _belongsToEncounter(notice, encounterId) &&
+          !_isEmergencyNotice(notice),
+    );
+  }
+
   void _announceChanges(PatientJourney before, PatientJourney after) {
+    if (after.summary.isEmergency) {
+      _emergencyEncounterIds.add(after.summary.encounterId);
+      _pruneNonEmergencyNoticesFor(after.summary.encounterId);
+      return;
+    }
     if (!before.isFinalized && after.isFinalized) {
       _addNotice(
         '${after.summary.encounterId}:finalized',
         'Bác sĩ đã hoàn tất lượt khám của bạn.',
+        encounterId: after.summary.encounterId,
       );
     }
     final current = _currentMovableService(after);
@@ -675,6 +714,7 @@ class HomeProvider extends ChangeNotifier {
             step.location,
           ].join(':'),
           '${step.title}: ${step.statusLabel}.${step.location.isEmpty ? '' : ' ${step.location}'}',
+          encounterId: after.summary.encounterId,
         );
       }
     }
@@ -743,6 +783,17 @@ class HomeProvider extends ChangeNotifier {
         : null;
     final message = notification.message?.trim() ?? '';
     final title = notification.title?.trim() ?? '';
+    final isEmergencyNotification = _isEmergencyNoticePayload(
+      notification.type,
+      message,
+    );
+    if (encounterId != null && isEmergencyNotification) {
+      _emergencyEncounterIds.add(encounterId);
+      _pruneNonEmergencyNoticesFor(encounterId);
+    } else if (encounterId != null &&
+        _emergencyEncounterIds.contains(encounterId)) {
+      return;
+    }
     final serverId = notification.id.isEmpty ? null : notification.id;
     final key = switch ((encounterId, offerId, ref)) {
       (final id?, final plan?, _) when plan.isNotEmpty =>
@@ -769,6 +820,7 @@ class HomeProvider extends ChangeNotifier {
       encounterId: encounterId,
       proposedPlanId: offerId,
       serverId: serverId,
+      type: notification.type,
       createdAt: notification.createdAt,
       isRead: notification.isRead,
       notify: notify,
@@ -807,6 +859,7 @@ class HomeProvider extends ChangeNotifier {
     required String orderId,
     required String message,
   }) {
+    if (_emergencyEncounterIds.contains(encounterId)) return;
     final key = 'payment:$encounterId:$orderId';
     final existing = _notices.indexWhere((n) => n.key == key);
     if (existing >= 0) {
@@ -816,6 +869,7 @@ class HomeProvider extends ChangeNotifier {
         message,
         encounterId: encounterId,
         serverId: previous.serverId,
+        type: previous.type,
         createdAt: previous.createdAt,
         isRead: previous.isRead,
       );
@@ -831,10 +885,16 @@ class HomeProvider extends ChangeNotifier {
     String? encounterId,
     String? proposedPlanId,
     String? serverId,
+    String? type,
     DateTime? createdAt,
     bool isRead = false,
     bool notify = true,
   }) {
+    if (encounterId != null &&
+        _emergencyEncounterIds.contains(encounterId) &&
+        !_isEmergencyNoticePayload(type, message)) {
+      return;
+    }
     final existing = _notices.indexWhere((n) => n.key == key);
     if (existing >= 0 && serverId == null) return;
     final previous = existing < 0 ? null : _notices.removeAt(existing);
@@ -844,6 +904,7 @@ class HomeProvider extends ChangeNotifier {
       encounterId: encounterId,
       proposedPlanId: proposedPlanId,
       serverId: serverId,
+      type: type ?? previous?.type,
       createdAt: createdAt,
       isRead:
           isRead ||
@@ -885,6 +946,7 @@ class HomeProvider extends ChangeNotifier {
     _latestFollowUpOrder = null;
     _visits = [];
     _notices.clear();
+    _emergencyEncounterIds.clear();
     _inboxError = null;
     _clearJourney();
   }

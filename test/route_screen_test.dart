@@ -7,7 +7,9 @@ import 'package:flowcare_mobile/providers/history_provider.dart';
 import 'package:flowcare_mobile/screens/history/history_screen.dart';
 import 'package:flowcare_mobile/screens/route/route_screen.dart';
 import 'package:flowcare_mobile/services/patient_session_service.dart';
+import 'package:flowcare_mobile/models/encounter_summary_model.dart';
 import 'package:flowcare_mobile/models/paraclinical_plan_model.dart';
+import 'package:flowcare_mobile/models/patient_journey_model.dart';
 import 'package:flowcare_mobile/core/network/api_client.dart';
 import 'package:flowcare_mobile/core/network/api_exceptions.dart';
 import 'package:flowcare_mobile/models/visit_summary_model.dart';
@@ -25,6 +27,13 @@ class _PaidOrders extends MedicalPaymentService {
     String encounterId,
     String patientId,
   ) async => const {};
+}
+
+class _LiveSummaryEncounters extends FakeEncounters {
+  @override
+  Future<EncounterSummaryModel?> getEncounterStatusSummary(
+    String encounterId,
+  ) async => summary;
 }
 
 class _VisitSummaryEncounters extends FakeEncounters {
@@ -391,6 +400,58 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Lịch sử lịch hẹn & Khám'), findsOneWidget);
       expect(find.text('Lịch hẹn trực tuyến'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'emergency visit hides optimization card and journey steps on RouteScreen',
+    (tester) async {
+      final session = PatientSessionService()
+        ..bindPatient(patientId: 'patient', userName: 'patient.test');
+      addTearDown(session.clearSession);
+
+      const emergencySummary = EncounterSummaryModel(
+        encounterId: 'patient',
+        patientName: 'Bệnh nhân cấp cứu',
+        encounterStatus: 'InProgress',
+        isEmergency: true,
+        queueStatus: 'Skipped',
+        roomName: 'Phòng Khám Sản 05',
+        doctorName: 'BS. Loan',
+        queueNumber: 17,
+      );
+      final journey = PatientJourney.build(emergencySummary, planFixture());
+      expect(journey.steps, isEmpty);
+
+      final encounters = _LiveSummaryEncounters()
+        ..summary = emergencySummary
+        ..plan = planFixture(status: 'Cancelled');
+      final home = fakeHome(encounters: encounters);
+      addTearDown(home.dispose);
+      await home.loadHomeData();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChangeNotifierProvider<HomeProvider>.value(
+            value: home,
+            child: RouteScreen(
+              optimizationService: _AvailableOffer(),
+              paymentService: _PaidOrders(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lượt khám ưu tiên cấp cứu'), findsOneWidget);
+      expect(
+        find.text('Vui lòng làm theo hướng dẫn trực tiếp của nhân viên y tế.'),
+        findsOneWidget,
+      );
+      expect(find.text('Đề xuất tối ưu lộ trình'), findsNothing);
+      expect(find.text('Hành trình khám của bạn'), findsNothing);
+      expect(find.text('Tiếp đón & check-in'), findsNothing);
+      expect(find.text('Số thứ tự #17'), findsNothing);
     },
   );
 }
