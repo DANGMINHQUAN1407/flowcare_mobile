@@ -625,6 +625,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
         fg = AppColors.emergency;
         label = 'Đã hủy';
         break;
+      case 'emergency':
+        bg = AppColors.emergencyLight;
+        fg = AppColors.emergency;
+        label = 'Đã chuyển cấp cứu';
+        break;
       case 'checkedin':
         bg = AppColors.infoLight;
         fg = AppColors.info;
