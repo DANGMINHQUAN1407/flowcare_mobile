@@ -8,6 +8,7 @@ import '../core/network/api_client.dart';
 import '../core/network/api_exceptions.dart';
 import '../core/utils/hospital_time.dart';
 import '../models/visit_summary_model.dart';
+import 'medical_payment_dialog.dart';
 
 class VisitSummaryCard extends StatefulWidget {
   final String encounterId;
@@ -199,9 +200,69 @@ class _VisitSummaryDetails extends StatelessWidget {
     final heading = Theme.of(context).textTheme.titleSmall;
     final diagnosis = summary.diagnosis?.trim() ?? '';
     final plan = summary.plan?.trim() ?? '';
+    final payment = summary.payment;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (payment != null)
+          _VisitSection(
+            title: 'Tổng hóa đơn lượt khám',
+            children: [
+              _InvoiceRow(
+                label: 'Tổng chi phí',
+                value: formatMedicalPaymentAmount(payment.totalDue),
+                bold: true,
+              ),
+              const SizedBox(height: 4),
+              _InvoiceRow(
+                label: 'Đã thanh toán',
+                value: formatMedicalPaymentAmount(payment.totalPaid),
+              ),
+              if (payment.totalOutstanding > 0) ...[
+                const SizedBox(height: 4),
+                _InvoiceRow(
+                  label: 'Còn phải trả',
+                  value: formatMedicalPaymentAmount(payment.totalOutstanding),
+                  highlight: true,
+                ),
+              ],
+              if (payment.items.isNotEmpty)
+                ExpansionTile(
+                  dense: true,
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 4),
+                  title: Text(
+                    'Chi tiết các khoản phí (${payment.items.length})',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  children: [
+                    for (final item in payment.items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.description,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              formatMedicalPaymentAmount(item.amountPaid),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
         _VisitSection(
           title: 'Tình trạng sức khỏe',
           children: [
@@ -314,4 +375,34 @@ class _VisitSection extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _InvoiceRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool bold;
+  final bool highlight;
+
+  const _InvoiceRow({
+    required this.label,
+    required this.value,
+    this.bold = false,
+    this.highlight = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = highlight ? Theme.of(context).colorScheme.error : null;
+    final style = TextStyle(
+      fontWeight: bold || highlight ? FontWeight.w700 : FontWeight.w500,
+      color: color,
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: style),
+        Text(value, style: style),
+      ],
+    );
+  }
 }

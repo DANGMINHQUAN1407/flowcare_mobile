@@ -3,6 +3,7 @@ class VisitSummaryModel {
   final String? diagnosis;
   final String? plan;
   final String? consultationServiceName;
+  final VisitPaymentSummary? payment;
   final List<VisitPrescriptionItem> prescriptions;
   final List<VisitServiceResult> services;
 
@@ -11,6 +12,7 @@ class VisitSummaryModel {
     this.diagnosis,
     this.plan,
     this.consultationServiceName,
+    this.payment,
     this.prescriptions = const [],
     this.services = const [],
   });
@@ -46,6 +48,11 @@ class VisitSummaryModel {
         diagnosis: json['diagnosis'] as String?,
         plan: json['plan'] as String?,
         consultationServiceName: _consultationServiceName(json),
+        payment: json['payment'] is Map<String, dynamic>
+            ? VisitPaymentSummary.fromJson(
+                json['payment'] as Map<String, dynamic>,
+              )
+            : null,
         prescriptions: (json['prescriptions'] as List? ?? const [])
             .map(
               (item) =>
@@ -126,5 +133,52 @@ class VisitPrescriptionItem {
         quantity: json['quantity'] as int?,
         dosage: json['dosage'] as String?,
         instructions: json['instructions'] as String?,
+      );
+}
+
+class VisitPaymentSummary {
+  final double totalDue;
+  final double totalPaid;
+  final double totalOutstanding;
+  final List<VisitPaymentItem> items;
+
+  const VisitPaymentSummary({
+    required this.totalDue,
+    required this.totalPaid,
+    required this.totalOutstanding,
+    this.items = const [],
+  });
+
+  factory VisitPaymentSummary.fromJson(Map<String, dynamic> json) =>
+      VisitPaymentSummary(
+        totalDue: (json['totalDue'] as num?)?.toDouble() ?? 0,
+        totalPaid: (json['totalPaid'] as num?)?.toDouble() ?? 0,
+        totalOutstanding: (json['totalOutstanding'] as num?)?.toDouble() ?? 0,
+        items: (json['items'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(VisitPaymentItem.fromJson)
+            .toList(),
+      );
+}
+
+class VisitPaymentItem {
+  final String description;
+  final double amountDue;
+  final double amountPaid;
+  final bool isSettled;
+
+  const VisitPaymentItem({
+    required this.description,
+    required this.amountDue,
+    required this.amountPaid,
+    required this.isSettled,
+  });
+
+  factory VisitPaymentItem.fromJson(Map<String, dynamic> json) =>
+      VisitPaymentItem(
+        description: json['description']?.toString() ?? 'Khoản phí',
+        amountDue: (json['amountDue'] as num?)?.toDouble() ?? 0,
+        amountPaid: (json['amountPaid'] as num?)?.toDouble() ?? 0,
+        isSettled: json['isSettled'] as bool? ?? false,
       );
 }
