@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 } else {
                     try {
-                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:115")))
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:19001000")))
                         result.success(null)
                     } catch (failure: Exception) {
                         result.error("DIAL_UNAVAILABLE", "Could not open the phone app.", null)
