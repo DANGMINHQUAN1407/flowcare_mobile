@@ -90,7 +90,7 @@ class _PatientChatScreenState extends State<PatientChatScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Vui lòng gọi cấp cứu 115 bằng ứng dụng điện thoại.'),
+            content: Text('Vui lòng báo nhân viên y tế gần nhất hoặc gọi quầy lễ tân 1900-1000.'),
           ),
         );
       }
@@ -162,7 +162,7 @@ class _PatientChatScreenState extends State<PatientChatScreen> {
                           TextButton.icon(
                             onPressed: _dial,
                             icon: const Icon(Icons.phone),
-                            label: const Text('Gọi cấp cứu 115'),
+                            label: const Text('Gọi quầy lễ tân 1900-1000'),
                           ),
                       ],
                     ),
