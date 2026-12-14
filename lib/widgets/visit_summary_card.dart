@@ -226,6 +226,13 @@ class _VisitSummaryDetails extends StatelessWidget {
                   highlight: true,
                 ),
               ],
+              if (payment.totalRefundable > 0) ...[
+                const SizedBox(height: 4),
+                _InvoiceRow(
+                  label: 'Có thể hoàn lại',
+                  value: formatMedicalPaymentAmount(payment.totalRefundable),
+                ),
+              ],
               if (payment.items.isNotEmpty)
                 ExpansionTile(
                   dense: true,
@@ -263,12 +270,20 @@ class _VisitSummaryDetails extends StatelessWidget {
                 ),
             ],
           ),
-        _VisitSection(
-          title: 'Tình trạng sức khỏe',
-          children: [
-            Text(diagnosis.isEmpty ? 'Chưa ghi nhận chẩn đoán.' : diagnosis),
-          ],
-        ),
+        if (!summary.isFinalized)
+          const _VisitSection(
+            title: 'Hồ sơ lượt khám',
+            children: [
+              Text('Hồ sơ sẽ có sau khi bác sĩ hoàn tất lượt khám.'),
+            ],
+          ),
+        if (summary.isFinalized) ...[
+          _VisitSection(
+            title: 'Tình trạng sức khỏe',
+            children: [
+              Text(diagnosis.isEmpty ? 'Chưa ghi nhận chẩn đoán.' : diagnosis),
+            ],
+          ),
         _VisitSection(
           title: 'Đơn thuốc đã kê',
           children: [
@@ -349,6 +364,7 @@ class _VisitSummaryDetails extends StatelessWidget {
             ],
           ],
         ),
+        ],
       ],
     );
   }

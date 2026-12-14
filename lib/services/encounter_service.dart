@@ -81,16 +81,30 @@ class EncounterService {
   }
 
   Future<VisitSummaryModel> getVisitSummary(String encounterId) async {
-    final response = await _apiClient.get<VisitSummaryModel>(
-      ApiEndpoints.myVisitSummary(encounterId),
-      fromJsonT: (json) =>
-          VisitSummaryModel.fromJson(json as Map<String, dynamic>),
-    );
-    final summary = response.data;
-    if (summary == null || summary.encounterId != encounterId) {
-      throw ApiException('Tóm tắt trả về không khớp với lượt khám đã chọn.');
+    try {
+      final response = await _apiClient.get<VisitSummaryModel>(
+        ApiEndpoints.myVisitSummary(encounterId),
+        fromJsonT: (json) =>
+            VisitSummaryModel.fromJson(json as Map<String, dynamic>),
+      );
+      final summary = response.data;
+      if (summary == null || summary.encounterId != encounterId) {
+        throw ApiException('Tóm tắt trả về không khớp với lượt khám đã chọn.');
+      }
+      return summary;
+    } on ApiException catch (error) {
+      if (!error.codes.contains('VISIT_NOT_FINALIZED')) rethrow;
+      final billing = await _apiClient.get<Map<String, dynamic>>(
+        '/encounters/${Uri.encodeComponent(encounterId)}/billing',
+      );
+      final data = billing.data;
+      if (data == null || data['encounterId'] != encounterId) rethrow;
+      return VisitSummaryModel(
+        encounterId: encounterId,
+        isFinalized: false,
+        payment: VisitPaymentSummary.fromJson(data),
+      );
     }
-    return summary;
   }
 
   Future<JourneyQueueStatus?> getJourneyQueueStatus(String encounterId) async {

@@ -1,5 +1,6 @@
 class VisitSummaryModel {
   final String encounterId;
+  final bool isFinalized;
   final String? diagnosis;
   final String? plan;
   final String? consultationServiceName;
@@ -9,6 +10,7 @@ class VisitSummaryModel {
 
   const VisitSummaryModel({
     required this.encounterId,
+    this.isFinalized = true,
     this.diagnosis,
     this.plan,
     this.consultationServiceName,
@@ -140,12 +142,14 @@ class VisitPaymentSummary {
   final double totalDue;
   final double totalPaid;
   final double totalOutstanding;
+  final double totalRefundable;
   final List<VisitPaymentItem> items;
 
   const VisitPaymentSummary({
     required this.totalDue,
     required this.totalPaid,
     required this.totalOutstanding,
+    this.totalRefundable = 0,
     this.items = const [],
   });
 
@@ -154,6 +158,7 @@ class VisitPaymentSummary {
         totalDue: (json['totalDue'] as num?)?.toDouble() ?? 0,
         totalPaid: (json['totalPaid'] as num?)?.toDouble() ?? 0,
         totalOutstanding: (json['totalOutstanding'] as num?)?.toDouble() ?? 0,
+        totalRefundable: (json['totalRefundable'] as num?)?.toDouble() ?? 0,
         items: (json['items'] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(VisitPaymentItem.fromJson)
