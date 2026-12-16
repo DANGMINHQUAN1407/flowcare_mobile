@@ -15,7 +15,7 @@ permissions:
 concurrency: deploy-demo
 
 env:
-  AWS_REGION: ap-southeast-1
+  AWS_REGION: ap-southeast-2
   # Folder that holds pubspec.yaml. Use "." when the repo root is the Flutter project.
   APP_DIR: .
 
