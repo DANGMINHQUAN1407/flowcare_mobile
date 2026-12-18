@@ -200,50 +200,60 @@ class _VisitSummaryDetails extends StatelessWidget {
     final heading = Theme.of(context).textTheme.titleSmall;
     final diagnosis = summary.diagnosis?.trim() ?? '';
     final plan = summary.plan?.trim() ?? '';
+    final bill = summary.bill;
     final payment = summary.payment;
+    final totalDue = bill?.total ?? payment?.totalDue;
+    final totalPaid = bill?.paid ?? payment?.totalPaid;
+    final totalOutstanding = bill?.outstanding ?? payment?.totalOutstanding ?? 0;
+    final totalRefundable = payment?.totalRefundable ?? 0;
+    final itemizedFees = bill != null
+        ? bill.fees
+        : (payment?.items ?? const [])
+            .map((item) => (description: item.description, due: item.amountDue, paid: item.amountPaid))
+            .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (payment != null)
+        if (bill != null || payment != null)
           _VisitSection(
             title: 'Tổng hóa đơn lượt khám',
             children: [
               _InvoiceRow(
                 label: 'Tổng chi phí',
-                value: formatMedicalPaymentAmount(payment.totalDue),
+                value: formatMedicalPaymentAmount(totalDue ?? 0),
                 bold: true,
               ),
               const SizedBox(height: 4),
               _InvoiceRow(
                 label: 'Đã thanh toán',
-                value: formatMedicalPaymentAmount(payment.totalPaid),
+                value: formatMedicalPaymentAmount(totalPaid ?? 0),
               ),
-              if (payment.totalOutstanding > 0) ...[
+              if (totalOutstanding > 0) ...[
                 const SizedBox(height: 4),
                 _InvoiceRow(
                   label: 'Còn phải trả',
-                  value: formatMedicalPaymentAmount(payment.totalOutstanding),
+                  value: formatMedicalPaymentAmount(totalOutstanding),
                   highlight: true,
                 ),
               ],
-              if (payment.totalRefundable > 0) ...[
+              if (totalRefundable > 0) ...[
                 const SizedBox(height: 4),
                 _InvoiceRow(
                   label: 'Có thể hoàn lại',
-                  value: formatMedicalPaymentAmount(payment.totalRefundable),
+                  value: formatMedicalPaymentAmount(totalRefundable),
                 ),
               ],
-              if (payment.items.isNotEmpty)
+              if (itemizedFees.isNotEmpty)
                 ExpansionTile(
                   dense: true,
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: 4),
                   title: Text(
-                    'Chi tiết các khoản phí (${payment.items.length})',
+                    'Chi tiết các khoản phí (${itemizedFees.length})',
                     style: const TextStyle(fontSize: 13),
                   ),
                   children: [
-                    for (final item in payment.items)
+                    for (final fee in itemizedFees)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
@@ -251,13 +261,13 @@ class _VisitSummaryDetails extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                item.description,
+                                fee.description,
                                 style: const TextStyle(fontSize: 13),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              formatMedicalPaymentAmount(item.amountPaid),
+                              formatMedicalPaymentAmount(fee.due),
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,

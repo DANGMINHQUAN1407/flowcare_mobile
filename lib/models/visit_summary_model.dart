@@ -5,8 +5,13 @@ class VisitSummaryModel {
   final String? plan;
   final String? consultationServiceName;
   final VisitPaymentSummary? payment;
+  final VisitBill? _bill;
   final List<VisitPrescriptionItem> prescriptions;
   final List<VisitServiceResult> services;
+
+  VisitBill? get bill =>
+      _bill ??
+      (payment != null ? VisitBill.fromPaymentItems(payment!.items) : null);
 
   const VisitSummaryModel({
     required this.encounterId,
@@ -15,9 +20,10 @@ class VisitSummaryModel {
     this.plan,
     this.consultationServiceName,
     this.payment,
+    VisitBill? bill,
     this.prescriptions = const [],
     this.services = const [],
-  });
+  }) : _bill = bill;
 
   static String? _nonEmpty(Object? value) {
     final text = value?.toString().trim();
@@ -55,6 +61,7 @@ class VisitSummaryModel {
                 json['payment'] as Map<String, dynamic>,
               )
             : null,
+        bill: VisitBill.fromPayment(json['payment']),
         prescriptions: (json['prescriptions'] as List? ?? const [])
             .map(
               (item) =>
@@ -167,12 +174,14 @@ class VisitPaymentSummary {
 }
 
 class VisitPaymentItem {
+  final String? purpose;
   final String description;
   final double amountDue;
   final double amountPaid;
   final bool isSettled;
 
   const VisitPaymentItem({
+    this.purpose,
     required this.description,
     required this.amountDue,
     required this.amountPaid,
@@ -181,9 +190,68 @@ class VisitPaymentItem {
 
   factory VisitPaymentItem.fromJson(Map<String, dynamic> json) =>
       VisitPaymentItem(
+        purpose: json['purpose']?.toString(),
         description: json['description']?.toString() ?? 'Khoản phí',
         amountDue: (json['amountDue'] as num?)?.toDouble() ?? 0,
         amountPaid: (json['amountPaid'] as num?)?.toDouble() ?? 0,
         isSettled: json['isSettled'] as bool? ?? false,
       );
+}
+
+typedef VisitFee = ({String description, num due, num paid});
+
+class VisitBill {
+  final List<VisitFee> fees;
+  VisitBill._(this.fees);
+
+  num get total => fees.fold<num>(0, (sum, fee) => sum + fee.due);
+  num get paid => fees.fold<num>(0, (sum, fee) => sum + fee.paid);
+  num get outstanding => fees.fold<num>(
+    0,
+    (sum, fee) => sum + (fee.due - fee.paid).clamp(0, double.infinity),
+  );
+
+  static String? _labelForPurpose(Object? purpose) =>
+      switch (purpose?.toString().trim().toLowerCase()) {
+        'consultation' || '0' => 'Gói khám',
+        'medicalorder' || '1' || 'preexamorder' || '2' => 'Dịch vụ CLS',
+        _ => null,
+      };
+
+  // The API totals can also include pharmacy charges. Use visit items only.
+  static VisitBill? fromPayment(Object? payment) {
+    if (payment is! Map || payment['items'] is! List) return null;
+    final fees = <VisitFee>[];
+    for (final item in (payment['items'] as List).whereType<Map>()) {
+      final label = _labelForPurpose(item['purpose']);
+      if (label == null) continue;
+      final due = num.tryParse(item['amountDue'].toString());
+      final paid = num.tryParse(item['amountPaid'].toString());
+      if (due == null || paid == null || !due.isFinite || !paid.isFinite) {
+        return null;
+      }
+      final name = item['description']?.toString().trim() ?? '';
+      fees.add((
+        description: name.isEmpty ? label : name,
+        due: due,
+        paid: paid,
+      ));
+    }
+    return fees.isEmpty ? null : VisitBill._(List.unmodifiable(fees));
+  }
+
+  static VisitBill? fromPaymentItems(List<VisitPaymentItem> items) {
+    final fees = <VisitFee>[];
+    for (final item in items) {
+      final label = _labelForPurpose(item.purpose);
+      if (label == null) continue;
+      final name = item.description.trim();
+      fees.add((
+        description: name.isEmpty ? label : name,
+        due: item.amountDue,
+        paid: item.amountPaid,
+      ));
+    }
+    return fees.isEmpty ? null : VisitBill._(List.unmodifiable(fees));
+  }
 }
