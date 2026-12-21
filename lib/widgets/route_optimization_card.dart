@@ -400,6 +400,46 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
     });
   }
 
+  /// The offer whose two totals are in play: the one still open, else the one
+  /// the patient has just taken.
+  ParaclinicalPlanModel? get _offerPlan {
+    final live = _eligibility;
+    if (live != null && _sameId(live.offer?.id, live.proposedPlanId)) {
+      return live.offer;
+    }
+    return _appliedPlan;
+  }
+
+  /// That offer's two totals as `replaced → offered`, measured together against
+  /// the same queues when the offer was made.
+  (int, int)? _offerTotals() {
+    final live = _eligibility;
+    if (live != null && _sameId(live.offer?.id, live.proposedPlanId)) {
+      final current = live.currentTotalMinutes;
+      final offered = live.offeredTotalMinutes;
+      if (current != null && offered != null) return (current, offered);
+    }
+    final current = _appliedPlan?.offerCurrentTotalMinutes;
+    final offered = _appliedPlan?.offerOfferedTotalMinutes;
+    return current != null && offered != null ? (current, offered) : null;
+  }
+
+  /// The minutes to show on [plan]. The route the offer replaces and the route
+  /// it offers carry the offer's own totals, so they differ by exactly the
+  /// saving shown; a plan's `estimatedTotalMinutes` was fixed the day that plan
+  /// was created and must not stand in for them.
+  double? _routeMinutes(ParaclinicalPlanModel plan) {
+    final totals = _offerTotals();
+    final offer = _offerPlan;
+    if (totals == null || offer == null) return plan.estimatedTotalMinutes;
+    if (_sameId(plan.id, offer.id)) return totals.$2.toDouble();
+    final baseId = _eligibility != null
+        ? _eligibility!.activePlanId
+        : offer.offerBasePlanId;
+    if (baseId == null || _sameId(plan.id, baseId)) return totals.$1.toDouble();
+    return plan.estimatedTotalMinutes;
+  }
+
   /// Services the offer moves to another room, compared with the route the
   /// patient is following now.
   List<_RoomChange> _roomChanges(ParaclinicalPlanModel offer) {
@@ -729,7 +769,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
                   key: ValueKey('proposed-route-${plan.id}'),
                   title: 'Lộ trình đề xuất',
                   plan: plan,
-                  totalMinutes: reviewedOffer.offeredTotalMinutes?.toDouble(),
+                  totalMinutes: _routeMinutes(plan),
                 ),
               const SizedBox(height: 8),
               FilledButton(
@@ -750,7 +790,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
                     ? 'Lộ trình chờ duyệt'
                     : 'Lộ trình hiện tại',
                 plan: currentPlan,
-                totalMinutes: reviewedOffer?.currentTotalMinutes?.toDouble(),
+                totalMinutes: _routeMinutes(currentPlan),
               ),
               const SizedBox(height: 8),
             ],
@@ -771,6 +811,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
                   key: ValueKey('previous-route-${previous.id}'),
                   title: 'Lộ trình trước khi thay thế',
                   plan: previous,
+                  totalMinutes: _routeMinutes(previous),
                 ),
               ],
               if (currentPlan?.id != plan.id) ...[
@@ -781,6 +822,7 @@ class _RouteOptimizationCardState extends State<RouteOptimizationCard> {
                       ? 'Phương án đã chọn'
                       : 'Lộ trình đã áp dụng',
                   plan: plan,
+                  totalMinutes: _routeMinutes(plan),
                 ),
               ],
             ],

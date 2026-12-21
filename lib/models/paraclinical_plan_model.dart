@@ -7,6 +7,17 @@ class ParaclinicalPlanModel {
   final bool isLocked;
   final int? acceptedOfferSavedMinutes;
   final String? offerTrigger;
+
+  /// The offer's own two totals, measured together against the same queues when
+  /// it was made: the route it replaces and the route it offers. Unlike
+  /// [estimatedTotalMinutes], which was fixed the day the plan was created,
+  /// these still differ by exactly the saving shown.
+  final int? offerCurrentTotalMinutes;
+  final int? offerOfferedTotalMinutes;
+
+  /// The plan the offer was measured against, so its totals are only shown
+  /// beside the route they were measured on.
+  final String? offerBasePlanId;
   final String nextAfterPlan;
   final List<ParaclinicalStepModel> steps;
   final double? estimatedTotalMinutes;
@@ -22,6 +33,9 @@ class ParaclinicalPlanModel {
     this.isLocked = false,
     this.acceptedOfferSavedMinutes,
     this.offerTrigger,
+    this.offerCurrentTotalMinutes,
+    this.offerOfferedTotalMinutes,
+    this.offerBasePlanId,
     required this.nextAfterPlan,
     required this.steps,
     this.estimatedTotalMinutes,
@@ -59,6 +73,18 @@ class ParaclinicalPlanModel {
       },
       offerTrigger: switch (json['offer']) {
         {'trigger': final Object? raw} => _nonEmptyString(raw),
+        _ => null,
+      },
+      offerCurrentTotalMinutes: switch (json['offer']) {
+        {'currentTotalMinutes': final num minutes} => minutes.round(),
+        _ => null,
+      },
+      offerOfferedTotalMinutes: switch (json['offer']) {
+        {'offeredTotalMinutes': final num minutes} => minutes.round(),
+        _ => null,
+      },
+      offerBasePlanId: switch (json['offer']) {
+        {'basePlanId': final Object? raw} => _nonEmptyString(raw),
         _ => null,
       },
       nextAfterPlan: json['nextAfterPlan']?.toString() ?? '',

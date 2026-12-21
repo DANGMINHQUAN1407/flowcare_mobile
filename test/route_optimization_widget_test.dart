@@ -899,6 +899,73 @@ void main() {
       expect(find.text('Dự kiến tiết kiệm 13 phút.'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'the replaced and the applied route show the offer\'s own totals, so they still differ by the saving',
+    (tester) async {
+      // The offer was measured as 119 → 75, a saving of 44. Each plan's own
+      // estimatedTotalMinutes was fixed the day that plan was created (130 for
+      // the old one), so 130 − 75 would read as 55.
+      final replacementPlan = ParaclinicalPlanModel.fromJson({
+        'id': 'offer-reroute',
+        'encounterId': 'visit',
+        'status': 'Active',
+        'source': 'MedicalOrders',
+        'nextAfterPlan': '',
+        'estimatedTotalMinutes': 75,
+        'offer': {
+          'status': 'Accepted',
+          'trigger': 'BottleneckReroute',
+          'savedMinutes': 44,
+          'currentTotalMinutes': 119,
+          'offeredTotalMinutes': 75,
+          'basePlanId': 'original',
+        },
+        'steps': [],
+      });
+      final fake = _RoomChangeFakeOptimization(replacementPlan)
+        ..activePlanId = 'original'
+        ..proposalId = 'offer-reroute';
+      addTearDown(fake.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RouteOptimizationCard(
+                encounterId: 'visit',
+                patientId: 'patient',
+                service: fake,
+                currentPlan: ParaclinicalPlanModel.fromJson({
+                  'id': 'original',
+                  'encounterId': 'visit',
+                  'status': 'Active',
+                  'source': 'MedicalOrders',
+                  'nextAfterPlan': '',
+                  'estimatedTotalMinutes': 130,
+                  'steps': [],
+                }),
+                onChanged: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Chấp nhận đề xuất'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận chấp nhận'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lộ trình trước khi thay thế'), findsOneWidget);
+      expect(find.text('119 phút'), findsOneWidget);
+      expect(find.text('75 phút'), findsOneWidget);
+      expect(find.text('130 phút'), findsNothing);
+      expect(find.text('Lộ trình đã áp dụng · Dự kiến tiết kiệm 44 phút.'),
+          findsOneWidget);
+    },
+  );
 }
 
 class _QueuedReloadOptimization extends RouteOptimizationService {
