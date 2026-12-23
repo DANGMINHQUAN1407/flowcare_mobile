@@ -145,7 +145,7 @@ void main() {
     final logout = find.text('Đăng xuất tài khoản');
     final version = find.text('Phiên bản ứng dụng');
     expect(logout, findsOneWidget);
-    expect(version, findsOneWidget);
+    expect(version, findsNothing);
     expect(find.text('Hỗ trợ & Bảo mật y tế'), findsNothing);
     expect(find.text('Tổng đài cấp cứu & Chăm sóc sản khoa'), findsNothing);
     expect(find.text('Địa chỉ Bệnh viện Phụ Sản FlowCare'), findsNothing);

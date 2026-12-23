@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/patient_model.dart';
 import '../../providers/auth_provider.dart';
@@ -97,8 +96,6 @@ class ProfileScreen extends StatelessWidget {
                       _buildSectionHeader(
                         icon: Icons.badge_outlined,
                         title: '1. Thông tin định danh cá nhân',
-                        subtitle:
-                            'Thông tin hành chính bệnh nhân trên hệ thống EMR',
                       ),
                       const SizedBox(height: 10),
                       _buildPersonalSection(patient, phone),
@@ -228,7 +225,7 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildSectionHeader({
     required IconData icon,
     required String title,
-    required String subtitle,
+    String? subtitle,
   }) {
     return Row(
       children: [
@@ -246,13 +243,14 @@ class ProfileScreen extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
               ),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -410,20 +408,11 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildAccountSection(BuildContext context) {
-    return Column(
-      children: [
-        _buildActionTile(
-          icon: Icons.logout_rounded,
-          title: 'Đăng xuất tài khoản',
-          isDestructive: true,
-          onTap: () => _showLogoutConfirmationDialog(context),
-        ),
-        _buildActionTile(
-          icon: Icons.info_outline_rounded,
-          title: 'Phiên bản ứng dụng',
-          subtitle: 'FlowCare Patient Mobile v${AppConstants.appVersion}',
-        ),
-      ],
+    return _buildActionTile(
+      icon: Icons.logout_rounded,
+      title: 'Đăng xuất tài khoản',
+      isDestructive: true,
+      onTap: () => _showLogoutConfirmationDialog(context),
     );
   }
 
@@ -506,7 +495,6 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildActionTile({
     required IconData icon,
     required String title,
-    String? subtitle,
     bool isDestructive = false,
     VoidCallback? onTap,
   }) {
@@ -543,15 +531,6 @@ class ProfileScreen extends StatelessWidget {
                   : AppColors.textPrimary,
             ),
           ),
-          subtitle: subtitle == null
-              ? null
-              : Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
           trailing: onTap == null
               ? null
               : const Icon(
