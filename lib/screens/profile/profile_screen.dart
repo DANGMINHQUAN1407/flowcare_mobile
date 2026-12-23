@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -104,21 +105,10 @@ class ProfileScreen extends StatelessWidget {
 
                       const SizedBox(height: 20),
 
-                      // Section 2: 🩸 Thông tin y tế & Nhóm máu
-                      _buildSectionHeader(
-                        icon: Icons.bloodtype_outlined,
-                        title: '2. Thông tin y tế & Nhóm máu',
-                        subtitle: 'Chỉ số an toàn y khoa và tiền sử dị ứng',
-                      ),
-                      const SizedBox(height: 10),
-                      _buildMedicalSection(patient),
-
-                      const SizedBox(height: 20),
-
-                      // Section 3: 🤰 Hồ sơ thai sản & Tiền sử sản khoa
+                      // Section 2: 🤰 Hồ sơ thai sản & Tiền sử sản khoa
                       _buildSectionHeader(
                         icon: Icons.pregnant_woman_rounded,
-                        title: '3. Hồ sơ thai sản & Tiền sử sản khoa',
+                        title: '2. Hồ sơ thai sản & Tiền sử sản khoa',
                         subtitle: 'Chỉ số PARA và theo dõi thai sản mẹ bé',
                       ),
                       const SizedBox(height: 10),
@@ -126,10 +116,10 @@ class ProfileScreen extends StatelessWidget {
 
                       const SizedBox(height: 20),
 
-                      // Section 4: 🩺 Hồ sơ sức khỏe phụ khoa
+                      // Section 3: 🩺 Hồ sơ sức khỏe phụ khoa
                       _buildSectionHeader(
                         icon: Icons.spa_outlined,
-                        title: '4. Hồ sơ sức khỏe phụ khoa',
+                        title: '3. Hồ sơ sức khỏe phụ khoa',
                         subtitle: 'Chu kỳ kinh nguyệt và sức khỏe sinh sản',
                       ),
                       const SizedBox(height: 10),
@@ -161,8 +151,6 @@ class ProfileScreen extends StatelessWidget {
     final name = patient?.fullName ?? PatientSessionService().userName;
     final details = [
       if (patient != null && phone.isNotEmpty) phone,
-      if (patient != null && patient.id.isNotEmpty)
-        'Mã BN ${patient.id.length >= 8 ? patient.id.substring(0, 8).toUpperCase() : patient.id.toUpperCase()}',
       if (PatientSessionService().isDemo) 'Phiên chỉ xem',
     ];
     return Container(
@@ -272,6 +260,15 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  String _displayDate(String? value, String fallback) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return fallback;
+    // These fields represent calendar dates. Keep the date as recorded in EMR.
+    final isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}(?=$|[T ])').stringMatch(text);
+    final date = isoDate == null ? null : DateTime.tryParse(isoDate);
+    return date == null ? text : DateFormat('dd/MM/yyyy').format(date);
+  }
+
   // --- 1. PERSONAL SECTION ---
   Widget _buildPersonalSection(PatientModel? patient, String phone) {
     return Container(
@@ -291,7 +288,10 @@ class ProfileScreen extends StatelessWidget {
             phone.isNotEmpty ? phone : (patient?.phone ?? 'Chưa có'),
           ),
           const Divider(height: 16),
-          _buildInfoRow('Ngày sinh (DOB):', patient?.dob ?? 'Chưa cập nhật'),
+          _buildInfoRow(
+            'Ngày sinh (DOB):',
+            _displayDate(patient?.dob, 'Chưa cập nhật'),
+          ),
           const Divider(height: 16),
           _buildInfoRow(
             'Giới tính:',
@@ -312,52 +312,9 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // --- 2. MEDICAL & BLOOD SECTION ---
-  Widget _buildMedicalSection(PatientModel? patient) {
-    final bloodStr =
-        (patient?.bloodGroup != null && patient!.bloodGroup!.isNotEmpty)
-        ? '${patient.bloodGroup} (Rh${patient.rhFactor ?? "+"})'
-        : 'Chưa xét nghiệm';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          _buildInfoRow(
-            'Nhóm máu & Yếu tố Rh:',
-            bloodStr,
-            valueColor: patient?.bloodGroup != null
-                ? AppColors.secondary
-                : null,
-            isBold: true,
-          ),
-          const Divider(height: 16),
-          _buildInfoRow(
-            'Tiền sử dị ứng:',
-            patient?.allergies ?? 'Không ghi nhận dị ứng thuốc/thực phẩm',
-            valueColor:
-                (patient?.allergies != null && patient!.allergies != 'Không có')
-                ? AppColors.emergency
-                : null,
-          ),
-          const Divider(height: 16),
-          _buildInfoRow(
-            'Tiền sử bệnh lý:',
-            patient?.medicalHistory ?? 'Chưa ghi nhận bệnh nền mạn tính',
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- 3. OBSTETRIC SECTION ---
+  // --- 2. OBSTETRIC SECTION ---
   Widget _buildObstetricSection(PatientModel? patient) {
+    final allergies = patient?.allergies;
     final bmi = patient?.prePregnancyBmi;
     final bmiText = bmi != null
         ? '${bmi.toStringAsFixed(1)} kg/m² (${patient!.bmiCategory})'
@@ -392,9 +349,15 @@ class ProfileScreen extends StatelessWidget {
                 : null,
           ),
           const Divider(height: 16),
-          _buildInfoRow('Ngày dự sinh (EDD):', patient?.edd ?? 'Chưa xác định'),
+          _buildInfoRow(
+            'Ngày dự sinh (EDD):',
+            _displayDate(patient?.edd, 'Chưa xác định'),
+          ),
           const Divider(height: 16),
-          _buildInfoRow('Kỳ kinh cuối (LMP):', patient?.lmp ?? 'Chưa ghi nhận'),
+          _buildInfoRow(
+            'Kỳ kinh cuối (LMP):',
+            _displayDate(patient?.lmp, 'Chưa ghi nhận'),
+          ),
           const Divider(height: 16),
           _buildInfoRow(
             'Tiền sử sản khoa:',
@@ -402,15 +365,16 @@ class ProfileScreen extends StatelessWidget {
           ),
           const Divider(height: 16),
           _buildInfoRow(
-            'Chiều cao:',
-            patient?.heightCm != null ? '${patient!.heightCm} cm' : 'Chưa đo',
+            'Tiền sử dị ứng:',
+            allergies ?? 'Không ghi nhận dị ứng thuốc/thực phẩm',
+            valueColor: allergies != null && allergies != 'Không có'
+                ? AppColors.emergency
+                : null,
           ),
           const Divider(height: 16),
           _buildInfoRow(
-            'Cân nặng tiền thai kỳ:',
-            patient?.prePregnancyWeight != null
-                ? '${patient!.prePregnancyWeight} kg'
-                : 'Chưa đo',
+            'Chiều cao:',
+            patient?.heightCm != null ? '${patient!.heightCm} cm' : 'Chưa đo',
           ),
           const Divider(height: 16),
           _buildInfoRow('Chỉ số BMI tiền mang thai:', bmiText),
@@ -419,7 +383,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // --- 4. GYNECOLOGY SECTION ---
+  // --- 3. GYNECOLOGY SECTION ---
   Widget _buildGynecologySection(PatientModel? patient) {
     return Container(
       width: double.infinity,
@@ -439,11 +403,6 @@ class ProfileScreen extends StatelessWidget {
           _buildInfoRow(
             'Biện pháp tránh thai:',
             patient?.contraceptiveMethod ?? 'Không áp dụng',
-          ),
-          const Divider(height: 16),
-          _buildInfoRow(
-            'Tầm soát ung thư CTC:',
-            'Khuyến cáo thực hiện định kỳ hàng năm',
           ),
         ],
       ),
